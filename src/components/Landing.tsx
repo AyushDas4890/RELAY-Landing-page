@@ -14,6 +14,8 @@ import { BoardDemo, HeroDemo, PageDemo, ReminderDemo, ThreadDemo } from './HomeD
 import { Mascot } from './SiteShots.tsx';
 import { SiteFrame, SiteSection, scrollToHash, useRoute } from './Site.tsx';
 import { CancelledMeeting, DashedArrow, Doodle, HeroChecklist, StickyBoard, StickyNote, Underline, type NoteTint } from './Notebook.tsx';
+import { PinnedSheet } from './PinnedSheet.tsx';
+import { GridInk } from '../threeui/gridInk.ts';
 
 interface Props {
   onGetStarted: () => void;
@@ -99,6 +101,7 @@ function Home({ onGetStarted }: Props) {
   return (
     <SiteFrame route="home" onGetStarted={onGetStarted}>
       <VStack as="section" hAlign="center" className="site-hero">
+        <GridInk />
         {/* The notebook around the headline: two notes stuck on the page and a few pen marks. Wide screens only. */}
         <div className="nb-hero-notes">
           <CancelledMeeting enter={0.5} />
@@ -180,6 +183,14 @@ function Home({ onGetStarted }: Props) {
         </VStack>
         <StickyBoard />
         <Text type="supporting" justify="center" color="secondary">{touch ? 'Tap a note to move it to the next column' : 'Drag a note to another column, or focus one and use the arrow keys'}</Text>
+      </SiteSection>
+
+      <SiteSection id="meeting" gap={6} paddingBlockStart={10} paddingBlockEnd={10}>
+        <VStack gap={2} hAlign="center">
+          <Text type="supporting" justify="center">One thing left on the wall</Text>
+          <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Take the Monday meeting down</Heading>
+        </VStack>
+        <PinnedSheet />
       </SiteSection>
 
       <SiteSection paddingBlockStart={10} paddingBlockEnd={10} gap={8}>
