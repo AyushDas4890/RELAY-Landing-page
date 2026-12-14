@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -8,13 +8,23 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Icon, type IconName } from './Icon.tsx';
-import { FeaturePage } from './Features.tsx';
-import { HelpPage } from './Help.tsx';
-import { BoardDemo, HeroDemo, PageDemo, ReminderDemo, ThreadDemo } from './HomeDemos.tsx';
+import { BoardDemo, HeroDemo, MyTasksDemo, PageDemo, PipelineDemo, ReminderDemo, ThreadDemo } from './HomeDemos.tsx';
 import { Mascot } from './SiteShots.tsx';
-import { SiteFrame, SiteSection, scrollToHash, useRoute } from './Site.tsx';
+import { SiteFrame, SiteSection, scrollToHash, useRoute, type Route } from './Site.tsx';
+
+// Feature pages (with their GSAP films) and the help center load only when someone opens them, so the
+// home page ships less script.
+const FeaturePage = lazy(() => import('./Features.tsx').then((m) => ({ default: m.FeaturePage })));
+const WorkspacePage = lazy(() => import('./Workspace.tsx').then((m) => ({ default: m.WorkspacePage })));
+const HelpPage = lazy(() => import('./Help.tsx').then((m) => ({ default: m.HelpPage })));
+
+// While a page's script loads, the nav is already in place over empty paper.
+const PageLoading = ({ route, onGetStarted }: { route: Route; onGetStarted: () => void }) => (
+  <SiteFrame route={route} onGetStarted={onGetStarted} footer={false}><div style={{ minHeight: '100vh' }} aria-busy="true" /></SiteFrame>
+);
 import { CancelledMeeting, DashedArrow, Doodle, HeroChecklist, StickyBoard, StickyNote, Underline, type NoteTint } from './Notebook.tsx';
 import { PinnedSheet } from './PinnedSheet.tsx';
+import { APP_URL } from '../appUrl.ts';
 import { GridInk } from '../threeui/gridInk.ts';
 
 interface Props {
@@ -24,9 +34,13 @@ interface Props {
 // The public site: the home page here, and one page per feature in the nav.
 export function Landing({ onGetStarted }: Props) {
   const [route, go] = useRoute();
+  // A reset link pointed at this site belongs to the app: send it there, token and all.
+  useEffect(() => { if (route === 'reset') window.location.replace(new URL('/reset' + location.search, APP_URL).href); }, [route]);
+  if (route === 'reset') return null;
   // Keyed by route so each page mounts fresh, at the top.
-  if (route === 'help') return <HelpPage key="help" go={go} onGetStarted={onGetStarted} signedIn={false} />;
-  if (route !== 'home' && route !== 'reset') return <FeaturePage key={route} page={route} go={go} onGetStarted={onGetStarted} />;
+  if (route === 'help') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><HelpPage key="help" go={go} onGetStarted={onGetStarted} signedIn={false} /></Suspense>;
+  if (route === 'docs' || route === 'projects') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><WorkspacePage key={route} page={route} go={go} onGetStarted={onGetStarted} /></Suspense>;
+  if (route !== 'home') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><FeaturePage key={route} page={route} go={go} onGetStarted={onGetStarted} /></Suspense>;
   return <Home key="home" onGetStarted={onGetStarted} />;
 }
 
@@ -37,12 +51,14 @@ export function Landing({ onGetStarted }: Props) {
 type Tint = 'purple' | 'green' | 'yellow' | 'blue';
 
 // Every claim maps to something shipped: threads, lists (the channel task board), reminders and
-// scheduled workflows (Relay Bot), and canvases and pages.
+// scheduled workflows (Relay Bot), canvases and pages, pipelines, and My tasks.
 const PROOF: { when: string; tint: Tint; title: string; text: string; demo: ReactNode }[] = [
-  { when: '9:02 AM', tint: 'purple', title: 'Standup runs itself in a thread.', text: 'Everyone posts three lines under one message, so the channel stays readable for whoever was not there.', demo: <ThreadDemo /> },
+  { when: '9:02 AM', tint: 'purple', title: 'Standup runs itself in a thread.', text: 'A weekday workflow posts the standup question. Everyone answers in its thread, so the channel stays readable.', demo: <ThreadDemo /> },
   { when: '9:30 AM', tint: 'green', title: 'Every task has an owner.', text: 'Each channel has a task board. Cards show who owns them and move across as work does.', demo: <BoardDemo /> },
   { when: '11:00 AM', tint: 'yellow', title: 'Follow-ups do not slip.', text: 'Type /remind and Relay Bot nudges you on time. It also recaps channels and answers from your messages.', demo: <ReminderDemo /> },
-  { when: '2:00 PM', tint: 'blue', title: 'Decisions stay on the page.', text: 'Every channel has a page for the plan, with a small database for who owns what.', demo: <PageDemo /> },
+  { when: '2:00 PM', tint: 'blue', title: 'Decisions stay on the page.', text: 'Write the plan in a page and track owners in a table beside it. Everyone sees the same version.', demo: <PageDemo /> },
+  { when: '3:30 PM', tint: 'purple', title: 'Work changes hands cleanly.', text: 'A pipeline is a line of teams. Design ticks its checklist and hands the item off; Development sees it under Your turn and accepts it, or sends it back with a reason.', demo: <PipelineDemo /> },
+  { when: '5:00 PM', tint: 'green', title: 'Everything you owe, in one list.', text: 'My tasks gathers what is assigned to you from channels, pipelines, decisions and databases, grouped by when it is due.', demo: <MyTasksDemo /> },
 ];
 
 // How a team can set Relay up. Channels, lists, canvases, user groups, reminders and workflows (keyword,
@@ -55,7 +71,7 @@ const TEAMS: { team: string; tint: Tint; rows: { icon: IconName; label: string; 
   { team: 'Design', tint: 'green', rows: [
     { icon: 'message', label: 'Channel', text: '#design-crit for feedback, with replies in threads.' },
     { icon: 'file', label: 'Page', text: 'A canvas holds the decision log beside the chat.' },
-    { icon: 'users', label: 'User group', text: 'Mention @designers to reach the whole team in one go.' } ] },
+    { icon: 'send', label: 'Pipeline', text: 'Design → Development → QA. Each team accepts the work, or sends it back with a reason.' } ] },
   { team: 'People', tint: 'yellow', rows: [
     { icon: 'message', label: 'Channel', text: '#onboarding for every new starter.' },
     { icon: 'zap', label: 'Relay Bot', text: 'A join workflow welcomes each person to the channel.' },
@@ -74,9 +90,9 @@ const STEP_NOTES: { tint: NoteTint; tilt: number; fixing: 'pin' | 'tape' | 'clip
 ];
 
 const STEPS: [string, string][] = [
-  ['Create the workspace', 'Sign in with email, Google, GitHub or Microsoft.'],
+  ['Create the workspace', 'Sign in with email or GitHub.'],
   ['Share the invite link', 'People join with one link.'],
-  ['Say hello in #general', 'Channels, pages and Relay Bot are ready.'],
+  ['Say hello in #general', 'Channels, a handbook and Relay Bot are ready.'],
 ];
 
 function Home({ onGetStarted }: Props) {
@@ -113,7 +129,7 @@ function Home({ onGetStarted }: Props) {
         <SiteSection paddingBlockStart={10} paddingBlockEnd={10} gap={8}>
           <VStack gap={4} hAlign="center" className="site-rise">
             <Heading level={1} type="display-1" weight="semibold" justify="center" textWrap="balance">Team management, <span className="site-mark">minus the meetings.</span></Heading>
-            <Text justify="center" color="secondary" textWrap="balance">Relay is a team management app: chat, tasks, calendar and pages in one place, with a bot that follows up.</Text>
+            <Text justify="center" color="secondary" textWrap="balance">Relay puts your team’s chat, docs, tasks and calendar in one place, with a bot that follows up.</Text>
             <HStack gap={3} wrap="wrap" justify="center">
               <Button label="Get started" variant="primary" size="lg" onClick={onGetStarted} />
               <Button label="Follow a day in Relay" variant="secondary" size="lg" onClick={() => scrollToHash('#proof', true)} />
@@ -123,7 +139,7 @@ function Home({ onGetStarted }: Props) {
             <HeroDemo />
             {wide && (
               <div className="nb-hero-aside" aria-hidden>
-                <StickyNote tint="yellow" tilt={-4} fixing="tape" enter={1.1} className="nb-hero-note">Type a question in the box. Relay Bot answers right in the channel</StickyNote>
+                <StickyNote tint="yellow" tilt={-4} fixing="tape" enter={1.1} className="nb-hero-note">Ask a question in the box. In Relay, @mention the bot and it answers in the channel</StickyNote>
                 <DashedArrow className="nb-hero-arrow" />
               </div>
             )}
@@ -158,9 +174,9 @@ function Home({ onGetStarted }: Props) {
           <Text type="supporting" justify="center">Set it up for your team</Text>
           <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Pick your team. Here is the setup.</Heading>
         </VStack>
-        <HStack gap={2} wrap="wrap" justify="center">
+        <HStack gap={2} wrap="wrap" justify="center" role="group" aria-label="Pick a team">
           {TEAMS.map((t, k) => (
-            <Button key={t.team} label={t.team} size="md" variant={k === team ? 'primary' : 'secondary'} onClick={() => setTeam(k)} />
+            <Button key={t.team} label={t.team} size="md" variant={k === team ? 'primary' : 'secondary'} aria-pressed={k === team} onClick={() => setTeam(k)} />
           ))}
         </HStack>
         <div key={TEAMS[team].team} className={`site-chapter site-recipe tint-${TEAMS[team].tint}`}>
@@ -181,8 +197,8 @@ function Home({ onGetStarted }: Props) {
           <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Move a note. The whole channel sees it</Heading>
           <Underline />
         </VStack>
-        <StickyBoard />
         <Text type="supporting" justify="center" color="secondary">{touch ? 'Tap a note to move it to the next column' : 'Drag a note to another column, or focus one and use the arrow keys'}</Text>
+        <StickyBoard />
       </SiteSection>
 
       <SiteSection id="meeting" gap={6} paddingBlockStart={10} paddingBlockEnd={10}>

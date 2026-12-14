@@ -80,14 +80,14 @@ const COMMAND = '/remind me send the Q3 deck in 2h';
 
 // What the bot says to whatever a visitor types. Canned, drawn from what Relay Bot really answers.
 const ANSWERS: [RegExp, string][] = [
-  [/^\/?remind/i, 'Done. I will remind you in 2 hours.'],
+  [/^\/?remind/i, 'Got it. I will remind you in 2h.'],
   [/recap|summar/i, 'Recap: Ken sends the Q3 deck today, and a reminder is set.'],
-  [/huddle|call/i, 'Hit Huddle in any channel. When it ends I post the notes back.'],
+  [/huddle|call/i, 'Hit Huddle in any channel. After a call of 2 minutes or more, I post the notes.'],
   [/own|launch|who/i, 'Priya owns the pricing page. Ken owns the announcement post.'],
   [/standup/i, 'Standup is a thread in #eng-standup. Three lines each, before 9:30.'],
-  [/help|what can you/i, 'I run reminders, recap channels, answer from your messages and start workflows.'],
+  [/help|what can you/i, 'I set reminders, sum up channels and answer from your messages. Workflows reply as me too.'],
 ];
-const reply = (q: string) => ANSWERS.find(([re]) => re.test(q))?.[1] ?? 'Sign in and ask me in your workspace. I search your channels for the answer.';
+const reply = (q: string) => ANSWERS.find(([re]) => re.test(q))?.[1] ?? 'This demo has sample answers. In your workspace, @mention me and I search your channels for the answer.';
 
 interface Typed { id: number; who: string; text: string; bot?: boolean }
 
@@ -258,6 +258,7 @@ export function HeroDemo() {
             <Text color="secondary"># design-crit</Text>
             <Text type="supporting">Direct messages</Text>
             <HStack gap={2} vAlign="center"><Avatar name="Relay Bot" size="xsm" tooltip={false} /><Text color="secondary">Relay Bot</Text></HStack>
+            <HStack gap={2} vAlign="center"><Avatar name="Maya Chen" size="xsm" tooltip={false} /><Text color="secondary">Maya, Ken, Priya</Text></HStack>
           </VStack>
         )}
         <StackItem size="fill">
@@ -269,8 +270,8 @@ export function HeroDemo() {
               </Step>
               <Step show={beat >= 4 || taken}><Msg who="Ken Ito" time="9:05 AM"><code className="home-code">{COMMAND}</code></Msg></Step>
               <Step show={botBusy && !taken}><Dots /></Step>
-              <Step show={beat >= 5 || taken}><BotRow>Done. I will remind you at 11:05 AM.</BotRow></Step>
-              <Step show={beat >= 6 || taken}><BotRow>Recap of today: Ken owns the Q3 deck. Reminder set.</BotRow></Step>
+              <Step show={beat >= 5 || taken}><BotRow>Got it. I will remind you to send the Q3 deck in 2h.</BotRow></Step>
+              <Step show={beat >= 6 || taken}><BotRow>Summary of #product-team: Ken sends the Q3 deck before Friday. Reminder set.</BotRow></Step>
               {mine.map((m) => (
                 <Step key={m.id} show>
                   {m.bot ? <BotRow>{m.text}</BotRow> : <Msg who="You" time="now">{m.text}</Msg>}
@@ -287,7 +288,7 @@ export function HeroDemo() {
               <StackItem size="fill">
                 {typing
                   ? <Card padding={3}><Text>{composer}<span className="home-caret" /></Text></Card>
-                  : <TextInput label="Ask Relay Bot" isLabelHidden placeholder="Try it: ask Relay Bot who owns what" value={draft} onChange={(v) => setDraft(v)}
+                  : <TextInput label="Ask Relay Bot" isLabelHidden placeholder="Try it with sample answers: who owns what?" value={draft} onChange={(v) => setDraft(v)}
                       onKeyDown={(e) => { if (e.key === 'Enter') send(); }} />}
               </StackItem>
             </HStack>
@@ -414,6 +415,91 @@ export function BoardDemo() {
             </StackItem>
           ))}
         </HStack>
+      )}
+    </Shell>
+  );
+}
+
+// ---- Pipelines: work handed from one team to the next ----
+
+const LINE = ['Design', 'Development', 'QA'];
+
+// The pipeline as a line of teams: a segment lights up as the item reaches each stage.
+function Line({ on, reached }: { on: boolean; reached: number[] }) {
+  return (
+    <HStack gap={1} vAlign="center" className="home-line" aria-hidden>
+      {LINE.map((s, k) => (
+        <StackItem key={s} size="fill">
+          <VStack gap={1}>
+            <span data-k={k} className={`home-line-seg${on && reached.includes(k) ? ' is-on' : ''}`} style={{ '--at': 2 + k * 5 } as CSSProperties} />
+            <Text type="supporting">{k + 1}. {s}</Text>
+          </VStack>
+        </StackItem>
+      ))}
+    </HStack>
+  );
+}
+
+// Design ticks its checklist and hands the item off; Development sees it under Your turn and accepts it.
+export function PipelineDemo() {
+  return (
+    <Shell label="A pipeline: Design hands the pricing page to Development, who accepts it from Your turn">
+      {(on) => (
+        <>
+          <Line on={on} reached={[0, 1]} />
+          <Step show={on} at={1}>
+            <Card padding={3} variant="muted">
+              <VStack gap={1}>
+                <HStack gap={2} vAlign="center" justify="between"><Text weight="semibold">Pricing page</Text><Token size="sm" color="green" label="2 of 2 checks" /></HStack>
+                <Text type="supporting">Design · Priya</Text>
+              </VStack>
+            </Card>
+          </Step>
+          <Step show={on} at={4}><Msg who="Priya Nair" time="3:30 PM">Handed it to Development: “Copy is final.”</Msg></Step>
+          <Step show={on} at={7}>
+            <Card padding={3}>
+              <VStack gap={2}>
+                <HStack gap={2} vAlign="center"><Text weight="semibold">Your turn</Text><Token size="sm" color="blue" label="To accept" /></HStack>
+                <Text type="supporting">Pricing page · from Design</Text>
+                <HStack gap={2}><Button label="Accept" size="sm" variant="primary" /><Button label="Send back" size="sm" variant="secondary" /></HStack>
+              </VStack>
+            </Card>
+          </Step>
+          <Step show={on} at={10}><BotRow>Ken accepted it. Development has it now, with its own checklist.</BotRow></Step>
+        </>
+      )}
+    </Shell>
+  );
+}
+
+// ---- My tasks: everything assigned to you, wherever it lives ----
+
+const MY_TASKS: [string, [string, string][]][] = [
+  ['Overdue', [['Send the Q3 deck', '#product-team task']]],
+  ['Today', [['Pricing page', 'Website launch pipeline · Development'], ['Pick the launch date', 'Decision']]],
+  ['Next 7 days', [['QA pass', 'Launch tracker database']]],
+];
+
+export function MyTasksDemo() {
+  let beat = 0;
+  return (
+    <Shell label="My tasks: work from channels, pipelines, decisions and databases in one list, grouped by when it is due">
+      {(on) => (
+        <>
+          {MY_TASKS.map(([group, rows]) => (
+            <VStack key={group} gap={1}>
+              <Step show={on} at={beat++}><Text type="supporting" weight="semibold">{group}</Text></Step>
+              {rows.map(([title, where]) => (
+                <Step key={title} show={on} at={(beat += 1)}>
+                  <HStack gap={2} vAlign="center" justify="between" paddingBlock={1}>
+                    <VStack gap={0}><Text>{title}</Text><Text type="supporting">{where}</Text></VStack>
+                    {group === 'Overdue' && <Token size="sm" color="red" label="Overdue" />}
+                  </HStack>
+                </Step>
+              ))}
+            </VStack>
+          ))}
+        </>
       )}
     </Shell>
   );

@@ -22,6 +22,7 @@ export const CATEGORIES: { id: string; label: string; blurb: string }[] = [
   { id: 'start', label: 'Get started', blurb: 'Sign in, join or create a workspace.' },
   { id: 'messaging', label: 'Messaging', blurb: 'Channels, DMs, threads, files and formatting.' },
   { id: 'tools', label: 'Tools', blurb: 'Huddles, canvases, lists, workflows and search.' },
+  { id: 'docs', label: 'Docs and projects', blurb: 'Pages, databases, calendar and whiteboards.' },
   { id: 'notify', label: 'Notifications', blurb: 'Stay informed without the noise.' },
   { id: 'admin', label: 'For admins', blurb: 'Roles, invites, removal and compliance.' },
   { id: 'data', label: 'You and your data', blurb: 'Leave, delete, and what others can see.' },
@@ -33,17 +34,21 @@ export const ARTICLES: Article[] = [
     slug: 'sign-in',
     title: 'Sign in and join a workspace',
     category: 'start',
-    summary: 'Use your Google or GitHub account. There is no separate password.',
-    keywords: 'login account oauth google github invite code',
+    summary: 'Sign in with email and password, or with Google, GitHub or Microsoft.',
+    keywords: 'login account password email verify google github microsoft invite code join',
     body: [
-      { p: 'Choose Continue with Google or Continue with GitHub on the sign-in page. Relay never sees your password; it receives your name, email address and profile picture from the provider.' },
+      { ol: [
+        'Open Relay and choose Get started.',
+        'Choose Create account, enter your email and a password, then open the link in the confirmation email. Or continue with Google, GitHub or Microsoft.',
+        'Forgot your password? Choose Forgot password? on the sign-in page and Relay emails you a reset link.',
+      ] },
       { h: 'Which workspace you land in' },
       { ul: [
-        'If you already belong to a workspace, Relay opens the last one you used on this browser.',
-        'Relay HQ is open: anyone who signs in joins it.',
-        'New workspaces are invite-only. Paste the invite code on the sign-in page, or open the invite link you were sent.',
+        'If you already belong to a workspace, Relay opens it. Switch to another one from your Home page.',
+        'Every workspace is private. You join one only with an invite link or code from someone in it.',
+        'New to Relay? Your Home page offers two choices: create a company workspace (you become its owner) or paste an invite.',
       ] },
-      { note: 'The first person to sign in to a brand-new workspace becomes its owner.' },
+      { note: 'Home also shows a short checklist for your first day: start or join a workspace, add a picture, find a connection, join a space and send your first message.' },
     ],
   },
   {
@@ -54,12 +59,12 @@ export const ARTICLES: Article[] = [
     keywords: 'new workspace invite link owner',
     body: [
       { ol: [
-        'Open the workspace name at the top of the sidebar and choose Create a new workspace.',
+        'Open the workspace name at the top of the sidebar and choose Create workspace. New to Relay? Choose Create a company workspace on your Home page.',
         'Give it a name. You become its owner. You can own up to 20.',
         'Choose Invite people to share a link. Each link carries a code that can be revoked later.',
       ] },
-      { p: 'New workspaces start invite-only. Admins can open sign-up to anyone who signs in from the Admin console under Policies.' },
-      { p: 'Switch between your workspaces from the same menu, or from the tiles on the far left.' },
+      { p: 'New workspaces start invite-only. Admins can open sign-up to anyone who signs in from the Admin console, on the Invites tab.' },
+      { p: 'Switch between your workspaces from the same menu, or from the workspace tiles on your Home page.' },
     ],
   },
   {
@@ -83,11 +88,12 @@ export const ARTICLES: Article[] = [
     title: 'Direct messages',
     category: 'messaging',
     summary: 'Talk privately with one person.',
-    keywords: 'dm private chat',
+    keywords: 'dm private chat connect connection request',
     body: [
       { p: 'Pick a name under Direct messages, or choose a person in People, to open a conversation. Only the two of you can see it in Relay.' },
-      { p: 'If an information barrier separates you from someone, Relay does not let you message or huddle with them. If someone has left the workspace you can still read the old conversation but cannot send to them.' },
-      { note: 'Workspace admins can export all workspace data, which includes direct messages. See What admins can see.' },
+      { p: 'You can message someone once you are connected: send a request from Connections, and the conversation opens when they accept. Relay Bot is always available.' },
+      { p: 'Your role must allow direct messages, and if an information barrier separates you from someone, Relay does not let you message or huddle with them. If someone has left the workspace you can still read the old conversation but cannot send to them.' },
+      { note: 'Workspace admins can export the workspace’s chat data, which includes direct messages. See What admins can see.' },
     ],
   },
   {
@@ -109,6 +115,7 @@ export const ARTICLES: Article[] = [
     body: [
       { h: 'Formatting' },
       { ul: [
+        'Start a group conversation with two to seven of your connections from New group in Messages. Only the people in it can read it.',
         '`**bold**`, `_italic_`, `~~strikethrough~~` and `` `code` ``.',
         'Three backticks open a code block. A line that starts with `>` is a quote.',
         'Type @ and pick a person, or a user group, to mention them.',
@@ -167,9 +174,190 @@ export const ARTICLES: Article[] = [
         'Allow the microphone when your browser asks.',
         'Mute yourself, and share your screen, from the huddle bar.',
         'If you open Relay in a second tab, joining from there moves you to that tab so you never hear yourself.',
-        'When a huddle of at least 30 seconds ends, Relay Bot posts a short note with who joined.',
+        'When a huddle of 2 minutes or more ends, or someone wrote in the channel during it, Relay Bot posts a short note with who joined.',
       ] },
       { note: 'Behind some strict networks the direct connection can fail. Relay falls back to a public relay server and retries automatically.' },
+    ],
+  },
+  {
+    slug: 'pages',
+    title: 'Pages: write docs, wikis and notes',
+    category: 'docs',
+    summary: 'A page is a document. Type / on any line to add a block.',
+    keywords: 'page doc document wiki notes block slash editor heading todo toggle callout code columns notion',
+    body: [
+      { ol: [
+        'Choose New page on Home, or the + next to a section in the sidebar.',
+        'Give it a title. Then type / on an empty line to pick a block: a heading, a to-do, a toggle, a callout, code, two columns, a table and more.',
+        'Type @ to mention a person, link another page or add a date.',
+      ] },
+      { ul: [
+        'Change the icon, the cover, the font, small text or full width from the top of the page.',
+        'Drag a block by its handle to move it. The handle menu also has Turn into, Color, Duplicate and Delete.',
+        'Pages can hold pages. Drag a page in the sidebar to move it inside another one.',
+        'Several people can edit one page at once. Everyone sees the changes as they happen.',
+      ] },
+      { note: 'Start from a ready-made page under Templates: meeting notes, project plan, wiki home, 1:1 notes, retrospective and more.' },
+    ],
+  },
+  {
+    slug: 'databases',
+    title: 'Databases: tables, boards and other views',
+    category: 'docs',
+    summary: 'Track tasks or anything else in rows and columns, then look at them as a board, calendar or timeline.',
+    keywords: 'database table board kanban list gallery calendar timeline chart feed view filter sort group property column relation rollup formula notion clickup',
+    body: [
+      { p: 'A database is a table where every row is also a page. Choose New database on Home, or pick a preset under Templates: Tasks, Projects, Notes, Reading list or People directory.' },
+      { h: 'Columns' },
+      { p: 'Add a column (a property) from the table header. Types include text, number, select, status, multi-select, date, person, checkbox, link, email, phone, formula, relation, rollup and button.' },
+      { h: 'Views' },
+      { ul: [
+        'One database can have many views: table, board, list, gallery, calendar, timeline, chart and feed.',
+        'Each view has its own filter, sort and grouping. Your changes stay yours until you choose Save for everyone.',
+        'Open any row to see it as a page, with its properties at the top.',
+        'Choose Add sub-item on a row to break it into smaller rows. Sub-items sit under their parent row.',
+      ] },
+      { note: 'To put a database inside a page, type / and choose Table view, or Linked view of database to show one that already exists.' },
+    ],
+  },
+  {
+    slug: 'automations-forms',
+    title: 'Automations, buttons and forms',
+    category: 'docs',
+    summary: 'Let a database update itself, and collect answers as new rows.',
+    keywords: 'automation trigger action button form survey request intake template row',
+    body: [
+      { ul: [
+        'Automations: open the database settings and choose Automations. When a row is added, or a property changes, Relay can set another property or send someone a notification.',
+        'Buttons: add a button column. Clicking it in a row sets a value or notifies someone, in one step.',
+        'Forms: choose Form in the database settings, pick the fields and which are required. Teammates fill it in inside Relay, and each answer becomes a new row.',
+        'Public form link: turn it on in the form settings to let anyone with the link answer, without an account. Only simple fields are shown to them, such as text, choices, dates and contact details.',
+        'Row templates: save a set of values once, then pick it from the New menu to start a row prefilled.',
+        'Repeating rows: make a template repeat every day, on chosen weekdays, or monthly, and Relay adds the row for you at that time.',
+      ] },
+    ],
+  },
+  {
+    slug: 'calendar',
+    title: 'Calendar',
+    category: 'docs',
+    summary: 'Every dated item you can see, in one month, week or day view.',
+    keywords: 'calendar schedule date due deadline month week day event',
+    body: [
+      { p: 'Open Calendar from Home or the sidebar. It shows every row with a date from the databases you can open.' },
+      { ul: [
+        'Switch between month, week and day.',
+        'Drag an item to another day to change its date, or drag its edge to change how long it runs.',
+        'Choose which databases show on the calendar.',
+        'Choose Subscribe to get a private link for Google Calendar, Outlook or Apple Calendar. It refreshes about every hour. Anyone with the link can read it, so keep it to yourself.',
+      ] },
+    ],
+  },
+  {
+    slug: 'pipelines',
+    title: 'Pipelines: hand work between teams',
+    category: 'docs',
+    summary: 'Move a piece of work from team to team, with a checklist at each stage.',
+    keywords: 'pipeline handoff hand off accept send back take back stage team checklist your turn board blocked needs attention workflow process',
+    body: [
+      { p: 'A pipeline is a line of teams. An item is one piece of work moving down the line. Each stage belongs to one team: that team ticks its checklist, then hands the item off to the next team, who accepts it or sends it back.' },
+      { ul: [
+        'Your turn shows only what your team needs to do now: items to accept, items sent back to you, items ready to hand off, and blocked items.',
+        'Board shows every stage as a column. Items waiting to be accepted sit at the stage of the team that must accept them.',
+        'Open an item to see one main button for its next step, the stage it is on, its checklist, and who is on it.',
+        'Hand off asks the next team to accept it. You can take it back until they do. Send back always needs a reason, and the reason stays on the item until it is handed off again.',
+        'Mark an item blocked when something outside the team is stopping it. Everyone sees the reason.',
+        'How it works explains each pipeline in plain words: its stages, teams and checklists.',
+      ] },
+      { p: 'People who manage pipelines set them up in a few steps (Basics, Stages, Check), picking a team for every stage. Needs attention lists items that are blocked, overdue, not accepted for two days, or have nobody on them.' },
+    ],
+  },
+  {
+    slug: 'my-tasks',
+    title: 'My tasks',
+    category: 'docs',
+    summary: 'Everything assigned to you, wherever it lives, in one list.',
+    keywords: 'my tasks assigned to me todo due overdue today list',
+    body: [
+      { p: 'Open My tasks from the sidebar. It gathers database rows that name you, channel tasks, pipeline items and open decisions, and groups them by when they are due.' },
+      { ul: [
+        'Groups: Overdue, Today, Next 7 days, Later and No due date.',
+        'Finished work drops off the list.',
+        'Select a task to open it where it lives.',
+      ] },
+    ],
+  },
+  {
+    slug: 'whiteboards',
+    title: 'Whiteboards',
+    category: 'docs',
+    summary: 'Sketch ideas together with shapes, sticky notes and arrows.',
+    keywords: 'whiteboard board canvas draw sketch sticky shapes arrows diagram brainstorm miro figjam',
+    body: [
+      { p: 'Choose + in the sidebar, then Whiteboard. Everyone who can open the page sees the same board and each other’s cursors.' },
+      { ul: [
+        'Tools: select, hand (to move around), rectangle, ellipse, diamond, sticky note, text, frame, pen and arrow.',
+        'Use frames to group parts of the board.',
+      ] },
+    ],
+  },
+  {
+    slug: 'share-pages',
+    title: 'Share a page or publish it',
+    category: 'docs',
+    summary: 'Give people access to a page, or put a read-only copy on the web.',
+    keywords: 'share access permission view comment edit full access publish public link web teamspace private',
+    body: [
+      { p: 'Choose Share at the top of a page. Add a person, a group or the whole workspace, and pick what they can do: view, comment, edit or full access.' },
+      { ul: [
+        'Pages in a teamspace are shared with its members. Pages under Private are yours until you share them.',
+        'Choose Publish to the web for a public, read-only link. It shows the page without comments, names or history. Turn it off from the same place.',
+      ] },
+      { note: 'Teamspaces are spaces for a team, with their own pages and members. They can be open, closed or private.' },
+    ],
+  },
+  {
+    slug: 'page-history',
+    title: 'Comments, history and verified pages',
+    category: 'docs',
+    summary: 'Discuss a page, undo a change, and show that a page is up to date.',
+    keywords: 'comment reply resolve suggest edit version history restore undo verify verified trash favorite',
+    body: [
+      { ul: [
+        'Comments: comment on a whole page or one block. Reply, resolve or delete. Mention someone with @ to notify them.',
+        'Suggested edits: people who can comment but not edit can suggest a change for an editor to accept.',
+        'Page history: open it from the page menu to preview the last 25 versions and restore one.',
+        'Verify page (90 days): people with full access can mark a page as checked. Others see a Verified badge until it expires.',
+        'Move to trash: deleted pages wait in Trash, where you can restore them.',
+      ] },
+    ],
+  },
+  {
+    slug: 'import-export',
+    title: 'Import and export pages',
+    category: 'docs',
+    summary: 'Bring in Markdown or CSV files, and take pages out as Markdown.',
+    keywords: 'import export markdown md csv canvas list convert move',
+    body: [
+      { ul: [
+        'Under Templates, choose Import to turn a Markdown file into a page, or a CSV file into a database.',
+        'The same place turns a channel canvas into a page and a channel list into a database.',
+        'From the page menu, choose Export as Markdown. Databases export their rows as CSV.',
+      ] },
+    ],
+  },
+  {
+    slug: 'connections',
+    title: 'Connections',
+    category: 'start',
+    summary: 'Connect with people you work with, wherever they are.',
+    keywords: 'connection connect request accept decline block people network handle',
+    body: [
+      { p: 'A connection is what lets two people send each other direct messages. Open Connections, find someone by name, by @handle or by their full email address, and send a request. When they accept, you are connected.' },
+      { ul: [
+        'Accept, decline or withdraw requests from the same page. You get a notification for each request.',
+        'You can remove a connection or block someone at any time.',
+      ] },
     ],
   },
   {
@@ -227,8 +415,8 @@ export const ARTICLES: Article[] = [
     summary: 'Find messages, channels and people from anywhere.',
     keywords: 'find ctrl k command k palette question answer',
     body: [
-      { p: 'Press Ctrl+K (Cmd+K on a Mac), or click the bar at the top. Type to find channels and messages. End your query with a question mark to get a short answer drawn from messages Relay has loaded.' },
-      { note: 'Search looks at messages loaded in your browser, which starts with the newest 50 in each channel. Scroll a channel up to load older messages, and they become searchable too.' },
+      { p: 'Press Ctrl+K (Cmd+K on a Mac), or click the bar at the top. Type to find channels and messages. Results include people, channels, pages, files and messages. End your query with a question mark to get a short answer drawn from the messages loaded in your browser.' },
+      { note: 'Message search covers the whole history of every channel you can see, not only what is on screen.' },
     ],
   },
   {
@@ -290,8 +478,9 @@ export const ARTICLES: Article[] = [
     summary: 'Pick up where you left off on your phone, laptop or another browser.',
     keywords: 'phone mobile sync tablet browser',
     body: [
-      { p: 'Sign in with the same Google or GitHub account anywhere. Your channels, saved items, sidebar sections, stars, reminders, unread position, channel notification levels and Do Not Disturb come with you.' },
+      { p: 'Sign in with the same account anywhere. Your channels, saved items, sidebar sections, stars, reminders, unread position, channel notification levels and Do Not Disturb come with you.' },
       { p: 'Things that belong to the screen stay on that device: theme, accent colour and background.' },
+      { p: 'You can also install Relay as an app. In Chrome or Edge, use the install button in the address bar. On a phone, choose Add to Home Screen from the browser menu.' },
     ],
   },
   {
@@ -320,8 +509,8 @@ export const ARTICLES: Article[] = [
     body: [
       { ul: [
         'Invite-only: new people need a valid code. This is the default for new workspaces.',
-        'Open: anyone who signs in can join. Relay HQ works this way.',
-        'Create and revoke codes in the Admin console under Invites. Revoking a code stops it working for new people; it does not remove anyone already inside.',
+        'Open: anyone who signs in can join. An admin turns this on in the Admin console, on the Invites tab.',
+        'Create and revoke codes on the same tab. Codes expire after 7 days. Revoking one stops it working for new people; it does not remove anyone already inside.',
       ] },
     ],
   },
@@ -363,7 +552,7 @@ export const ARTICLES: Article[] = [
       { ul: [
         'Retention: choose how many days to keep messages. Older ones are deleted. Messages from people under legal hold are never deleted by retention.',
         'Legal hold: while on, edited and deleted messages from that person are preserved and included in exports. A person under legal hold cannot delete their account.',
-        'Export: Export all data downloads the workspace as one file. Each export is logged.',
+        'Export: Export all data downloads the workspace’s people, channels, messages, canvases, lists and groups as one file. Pages and databases export on their own, as Markdown and CSV. Each export is logged.',
         'Audit log: privileged actions are recorded with who did them and when. Find it in the Admin console.',
         'Flagged messages: review and dismiss, or remove, messages people have reported.',
       ] },
@@ -419,7 +608,7 @@ export const ARTICLES: Article[] = [
       { ul: [
         'Other members cannot read your direct messages, or private channels you are not in.',
         'Your email address is visible to admins and to you, and to no other member.',
-        'Admins can export the whole workspace. That file includes private channels and direct messages. Treat admin access accordingly.',
+        'Admins can export the workspace’s chat data. That file includes private channels and direct messages. Treat admin access accordingly.',
         'Admins can see who flagged what, the audit log, and which messages are under legal hold.',
         'Admins cannot read your saved items, reminders or notification settings.',
       ] },
@@ -464,6 +653,7 @@ export const ARTICLES: Article[] = [
         'An information barrier may separate you from the person you are messaging.',
         'You may be a guest, who can use only the channels they were added to.',
         'A workflow you did not publish can be changed only by its creator or an admin.',
+        'Cannot message someone directly? Connect with them first (see Connections), and check that your role allows direct messages.',
       ] },
     ],
   },

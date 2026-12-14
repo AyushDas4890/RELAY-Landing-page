@@ -103,7 +103,7 @@ const HUDDLE_CHAPTERS: Chapter[] = [
   { title: 'Start a huddle', text: 'Press the headphones in any channel header, or type /huddle. You are live in that channel straight away.' },
   { title: 'Teammates join', text: 'Anyone in the channel can hop in. Each person lights up while they speak, up to six at a time.' },
   { title: 'Share your screen', text: 'One click puts your screen in front of everyone, so you can walk through the work instead of describing it.' },
-  { title: 'Notes land in the channel', text: 'When the huddle ends, Relay Bot posts how long it ran, who joined, and any action items said in the chat.' },
+  { title: 'Notes land in the channel', text: 'When a huddle of 2 minutes or more ends, Relay Bot posts how long it ran, who joined, and any action items said in the chat.' },
 ];
 
 function HuddleMock() {
@@ -191,9 +191,9 @@ const huddleBuild: Build = (q) => {
 
 const WORKFLOW_CHAPTERS: Chapter[] = [
   { title: 'Pick a trigger', text: 'A workflow starts on a keyword like !incident, when someone joins a channel, or on a schedule such as weekdays at 9:30.' },
-  { title: 'Write the reply', text: 'Say what Relay Bot should post when it fires. It replies in the same channel, in a thread people can answer.' },
+  { title: 'Write the reply', text: 'Say what Relay Bot should post when it fires. It replies in the channel where it fired. Keyword replies open a thread people can answer.' },
   { title: 'Add a branch', text: 'Give one condition a different answer. If the message contains sev1, the bot escalates instead.' },
-  { title: 'Watch it run', text: 'Someone types the keyword and the bot answers in a second, every time, without anyone on call to copy and paste.' },
+  { title: 'Watch it run', text: 'Someone types the keyword and the bot answers at once, every time, without anyone on call to copy and paste.' },
 ];
 
 function WorkflowMock() {
@@ -365,13 +365,13 @@ const PAGE_DEFS: Record<FeatureRoute, PageDef> = {
     lede: 'Relay is team chat built around channels, with threads, huddles, canvases and a bot teammate that keeps the follow-ups from slipping.',
     film: { label: 'A morning in #launch', chapters: OVERVIEW_CHAPTERS, build: overviewBuild, Mock: OverviewMock },
     details: [
-      { chapter: 0, eyebrow: 'Channels', title: 'One room per team, project or topic', text: 'Public channels anyone can find, private channels for the few who need them, and direct messages for everything in between.', points: ['Public and private channels', 'Direct messages and group DMs', 'Starred channels and custom sidebar sections'] },
+      { chapter: 0, eyebrow: 'Channels', title: 'One room per team, project or topic', text: 'Public channels anyone can find, private channels for the few who need them, and direct messages for everything in between.', points: ['Public and private channels', 'Direct messages, one to one or in a small group', 'Starred channels and custom sidebar sections'] },
       { chapter: 1, eyebrow: 'Threads', title: 'Side conversations stay on the side', text: 'Reply to any message to start a thread. The channel shows a reply count, and the full discussion opens in a panel beside it.', points: ['Reply counts on the parent message', 'Thread panel next to the channel', 'Pin and save any message'] },
-      { chapter: 2, eyebrow: 'Mentions', title: 'Reach the right person', text: 'An @mention notifies that teammate and shows up in their Activity view, so a question never gets lost in the scroll.', points: ['@mentions and reactions in Activity', 'Per-channel notification levels', 'Do not disturb with a schedule'] },
+      { chapter: 2, eyebrow: 'Mentions', title: 'Reach the right person', text: 'An @mention notifies that teammate and shows up in their Activity view, so a question never gets lost in the scroll.', points: ['@mentions and reactions in Activity', 'Per-channel notification levels', 'Do not disturb for 30 minutes up to a day'] },
       { chapter: 3, eyebrow: 'Relay Bot', title: 'Catch up in one message', text: 'Recap summarises a channel in seconds. The same bot answers questions, sends reminders and posts huddle notes.', points: ['Channel recaps and thread summaries', 'Daily recaps and file summaries', 'Answers from your own messages'] },
     ],
     facts: [
-      { icon: 'message', title: 'Nothing ages out', text: 'Scroll back to the very first message. It is still there, and still searchable.' },
+      { icon: 'message', title: 'History you can search', text: 'Scroll back as far as you like. Messages stay unless an admin sets a retention period.' },
       { icon: 'headphones', title: 'Talk it through', text: 'Voice and screen share, one click from any channel.' },
       { icon: 'file', title: 'A doc beside every chat', text: 'Plans live next to the conversation that made them.' },
       { icon: 'checkSquare', title: 'Work with an owner', text: 'Status, assignee and due date.' },
@@ -379,28 +379,28 @@ const PAGE_DEFS: Record<FeatureRoute, PageDef> = {
       { icon: 'clock', title: 'Never lose the follow-up', text: 'Scheduled messages, or just type /remind.' },
       { icon: 'search', title: 'Ask, don’t dig', text: 'Press Ctrl K, ask a question, get the message.' },
       { icon: 'lock', title: 'Doors that close', text: 'Private channels, guests and user groups.' },
-      { icon: 'settings', title: 'You hold the keys', text: 'Roles, invites and moderation.' },
+      { icon: 'settings', title: 'You hold the keys', text: 'Custom roles, invites and moderation.' },
     ],
     next: 'huddles',
   },
   huddles: {
     eyebrow: 'Huddles',
     title: <>Talk it through<br />without leaving the channel</>,
-    lede: 'A huddle is a quick voice call that lives inside a channel. Start one in a click, share your screen, and the notes post themselves when you hang up.',
+    lede: 'A huddle is a quick call that lives inside a channel. Start one in a click, turn on your camera or share your screen, and Relay Bot posts the notes when you hang up.',
     film: { label: 'A huddle in #design', chapters: HUDDLE_CHAPTERS, build: huddleBuild, Mock: HuddleMock },
     details: [
       { chapter: 0, eyebrow: 'Start', title: 'One click from any conversation', text: 'The headphones button sits in every channel header. Typing /huddle in the composer does the same. The channel shows a live indicator in the sidebar so others know where to find you.', points: ['Headphones button in the channel header', '/huddle from the message composer', 'Live indicator in the sidebar and the Huddles view'] },
       { chapter: 1, eyebrow: 'Join', title: 'Up to six voices, peer to peer', text: 'Audio travels directly between browsers over WebRTC, so a huddle starts fast and stays clear. Speaking rings and level meters show who is talking.', points: ['Up to 6 people in a huddle', 'Direct browser-to-browser audio', 'Mute and unmute in one click'] },
       { chapter: 2, eyebrow: 'Share', title: 'Show the work instead of describing it', text: 'Share your screen and everyone in the huddle sees it in a large tile, with your name on it. Stop sharing any time without leaving.', points: ['Full screen, window or tab', 'Shown to everyone in the huddle', 'Stop sharing without hanging up'] },
-      { chapter: 3, eyebrow: 'Notes', title: 'The conversation leaves a trace', text: 'When a huddle that ran longer than 30 seconds ends, Relay Bot posts its length, who joined, and any message from the huddle that reads like an action item.', points: ['Duration and participants', 'Messages shared during the huddle', 'Action items picked from the chat'] },
+      { chapter: 3, eyebrow: 'Notes', title: 'The conversation leaves a trace', text: 'When a huddle of 2 minutes or more ends (or one with chat during the call), Relay Bot posts its length, who joined, and any message from the huddle that reads like an action item.', points: ['Duration and participants', 'Messages shared during the huddle', 'Action items picked from the chat'] },
     ],
     facts: [
       { icon: 'users', title: 'Up to 6 people', text: 'Room for a working session, not a town hall.' },
       { icon: 'headphones', title: 'Peer to peer', text: 'WebRTC audio straight between browsers.' },
       { icon: 'monitor', title: 'Screen share', text: 'One click, visible to everyone in the call.' },
-      { icon: 'micOff', title: 'Quick mute', text: 'A muted badge shows on your tile.' },
+      { icon: 'video', title: 'Camera and mute', text: 'Turn your camera on, or mute in one click.' },
       { icon: 'message', title: 'Chat alongside', text: 'The channel keeps working during the call.' },
-      { icon: 'file', title: 'Automatic notes', text: 'Posted when a huddle over 30 seconds ends.' },
+      { icon: 'file', title: 'Automatic notes', text: 'Posted after a huddle of 2 minutes or more.' },
     ],
     next: 'workflows',
   },
@@ -413,14 +413,14 @@ const PAGE_DEFS: Record<FeatureRoute, PageDef> = {
       { chapter: 0, eyebrow: 'Triggers', title: 'Three ways to start', text: 'Fire on a keyword in any channel or one channel, when someone joins a channel, or at a set time, with an option for weekdays only.', points: ['Keyword, like !standup or !it', 'Someone joins a channel', 'Schedule, such as weekdays at 9:30'] },
       { chapter: 1, eyebrow: 'Reply', title: 'Say it once, post it forever', text: 'Write the message the bot should send. It answers in the channel where the trigger happened, so people reply right there.', points: ['Posted by Relay Bot in the channel', 'Turn any workflow on or off', 'Edit or delete from the Workflow Builder'] },
       { chapter: 2, eyebrow: 'Branches', title: 'A different answer when it matters', text: 'Add a condition and a second reply. If the triggering message contains a word, like sev1 or password, the bot sends that reply instead.', points: ['One condition per workflow', 'Matches words in the message', 'Escalate, route or redirect'] },
-      { chapter: 3, eyebrow: 'Run', title: 'Answers in a second, every time', text: 'Once saved, the workflow runs for everyone. Nobody has to remember the template, the on-call rota or the reset link.', points: ['Runs for the whole workspace', 'Works in threads and channels', 'Pairs with /remind and scheduled messages'] },
+      { chapter: 3, eyebrow: 'Run', title: 'Answers at once, every time', text: 'Once saved, the workflow runs for everyone. Nobody has to remember the template, the on-call rota or the reset link.', points: ['Runs for the whole workspace', 'Works in threads and channels', 'Pairs with /remind and scheduled messages'] },
     ],
     facts: [
       { icon: 'zap', title: 'Standup check-in', text: 'Keyword !standup asks the three standup questions.' },
       { icon: 'clock', title: 'Daily standup', text: 'Weekdays at 9:30 in #general.' },
       { icon: 'flag', title: 'Incident triage', text: '!incident, with a sev1 branch that escalates.' },
       { icon: 'settings', title: 'IT help desk', text: '!it, with a branch for password resets.' },
-      { icon: 'star', title: 'Celebrate wins', text: '!win logs it to the wins board.' },
+      { icon: 'star', title: 'Celebrate wins', text: '!win gets a cheer from Relay Bot.' },
       { icon: 'bell', title: 'Reminders', text: '/remind me stretch in 10m, and scheduled messages.' },
     ],
     next: 'search',
@@ -432,14 +432,14 @@ const PAGE_DEFS: Record<FeatureRoute, PageDef> = {
     film: { label: 'Searching #launch', chapters: SEARCH_CHAPTERS, build: searchBuild, Mock: SearchMock },
     details: [
       { chapter: 0, eyebrow: 'Shortcut', title: 'Always one shortcut away', text: 'Ctrl K on Windows and Linux, ⌘K on a Mac, or the search bar at the top of the app. It opens over whatever you are doing and closes with Escape.', points: ['Ctrl K or ⌘K from anywhere', 'Search bar in the top bar', 'Escape to close'] },
-      { chapter: 1, eyebrow: 'Results', title: 'Channels, people and messages together', text: 'Results narrow with every letter. Channels and direct messages come first, then the most recent matching messages across the workspace.', points: ['Channels and DMs by name', 'Messages by their text', 'Newest matches first'] },
+      { chapter: 1, eyebrow: 'Results', title: 'People, channels, docs and messages together', text: 'Results narrow with every letter: people and channels by name, then pages, files and the newest matching messages across the workspace.', points: ['People and channels by name', 'Pages, files and messages by their text', 'Newest messages first'] },
       { chapter: 2, eyebrow: 'Answers', title: 'Ask, and get the message that answers', text: 'End a search with a question mark. Relay compares your question with what people have said and puts the best answer at the top.', points: ['Works on any question ending in ?', 'Answers from your own conversations', 'Shows who said it and where'] },
       { chapter: 3, eyebrow: 'Jump', title: 'Straight to the moment', text: 'Pick any result and Relay opens that channel or thread at the message, so you see it with the conversation around it.', points: ['Opens threads in place', 'Keeps the surrounding context', 'Save messages for later with the star'] },
     ],
     facts: [
       { icon: 'command', title: 'Ctrl K / ⌘K', text: 'Opens from anywhere in the app.' },
       { icon: 'users', title: 'People and channels', text: 'Jump to a DM or channel by name.' },
-      { icon: 'message', title: 'Every message', text: 'Full history, nothing ages out.' },
+      { icon: 'message', title: 'Every message', text: 'Search covers the whole history, not just what is on screen.' },
       { icon: 'search', title: 'Best answer', text: 'Ask with a question mark.' },
       { icon: 'bookmark', title: 'Saved for later', text: 'Star a message to keep it in Later.' },
       { icon: 'pin', title: 'Pinned messages', text: 'Keep the important ones at hand.' },
@@ -498,7 +498,7 @@ function FilmCard({ def, page }: { def: PageDef; page: FeatureRoute }) {
 function Actions({ onGetStarted, center }: { onGetStarted: () => void; center?: boolean }) {
   return (
     <HStack gap={3} wrap="wrap" justify={center ? 'center' : 'start'}>
-      <Button label="Try Relay" variant="primary" size="lg" onClick={onGetStarted} />
+      <Button label="Get started" variant="primary" size="lg" onClick={onGetStarted} />
       <Button label="Watch how it works" variant="secondary" size="lg" onClick={() => scrollToHash('#film', true)} />
     </HStack>
   );

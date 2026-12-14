@@ -1,0 +1,68 @@
+/* Docs and Projects pages (Workspace.tsx): the two small hands-on demos. Tints come from the notebook
+   palette (.nb-yellow and friends set --nb-tint, notebook.css). */
+
+.wk-demo { display: grid; gap: 16px; }
+
+/* ----- Docs: a page that grows ----- */
+.wk-page {
+  min-height: 260px; padding: 28px 32px; border-radius: 10px; background: var(--color-background-card, #fff);
+  box-shadow: inset 0 0 0 1px var(--color-border, rgba(0, 0, 0, .1)); font-size: 15px; line-height: 1.55;
+}
+.wk-icon { font-size: 34px; line-height: 1; }
+.wk-title { margin: 8px 0 6px; font-size: 26px; font-weight: 600; }
+.wk-text { margin: 0 0 8px; color: var(--color-text-secondary); }
+.wk-added { margin: 6px 0; animation: wk-in .25s ease-out both; }
+.wk-h { margin: 14px 0 4px; font-size: 19px; font-weight: 600; }
+.wk-todo { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.wk-todo input { width: auto; flex: none; margin: 0; }
+.wk-todo .is-done { text-decoration: line-through; color: var(--color-text-secondary); }
+.wk-toggle button { display: flex; gap: 6px; align-items: center; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.wk-toggle p { margin: 4px 0 0 20px; color: var(--color-text-secondary); }
+.wk-caret { display: inline-grid; transition: rotate .15s; }
+.wk-caret.is-open { rotate: 90deg; }
+.wk-callout { display: flex; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--color-background-yellow); }
+.wk-hr { border: 0; border-top: 1px solid var(--color-border, rgba(0, 0, 0, .12)); margin: 12px 0; }
+.wk-slash { margin: 10px 0 0; color: var(--color-text-secondary); opacity: .7; }
+.wk-caret-line { display: inline-block; width: 1.5px; height: 1.1em; margin-right: 6px; vertical-align: -2px; background: currentColor; animation: wk-blink 1s steps(1) infinite; }
+.wk-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ----- Shared: table and status tags ----- */
+.wk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wk-table th { text-align: left; font-weight: 500; color: var(--color-text-secondary); }
+.wk-table th, .wk-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, .08)); }
+.wk-tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 13px; white-space: nowrap; }
+.wk-tag.is-todo { background: var(--color-background-blue); }
+.wk-tag.is-progress { background: var(--color-background-yellow); }
+.wk-tag.is-done { background: var(--color-background-green); }
+
+/* ----- Projects: four views ----- */
+.wk-view { min-height: 230px; animation: wk-in .2s ease-out both; overflow-x: auto; }
+.wk-board { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 12px; }
+.wk-col { display: grid; align-content: start; gap: 8px; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .035); }
+.wk-card { display: grid; gap: 2px; padding: 10px 12px; border-radius: 4px; background: var(--nb-tint); box-shadow: 2px 3px 0 rgba(27, 27, 27, .08); }
+.wk-card small, .wk-day small, .wk-tl-head small { color: var(--color-text-secondary); }
+.wk-cal { display: grid; grid-template-columns: repeat(5, minmax(96px, 1fr)); gap: 6px; }
+.wk-day { display: grid; align-content: start; gap: 6px; min-height: 150px; padding: 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--color-border, rgba(0, 0, 0, .1)); }
+.wk-chip { padding: 4px 8px; border-radius: 4px; font-size: 13px; background: var(--nb-tint); }
+.wk-timeline { display: grid; gap: 8px; min-width: 480px; }
+.wk-tl-head, .wk-tl-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.wk-bar { padding: 6px 10px; border-radius: 999px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--nb-tint); }
+
+@keyframes wk-in { from { opacity: 0; translate: 0 6px; } }
+/* Sub-items and the repeating row slide in after their parent. */
+.wk-sub { animation: wk-in .35s ease-out both; animation-delay: calc(.15s + var(--k, 0) * .1s); }
+.wk-sub td:first-child { padding-inline-start: 22px; color: var(--color-text-secondary); }
+.wk-repeat td:first-child::after { content: ' · repeats'; color: var(--color-text-secondary); font-size: 12px; }
+/* Pipeline view: one station per team; its track fills in, then that stage's cards arrive. */
+.wk-line { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 12px; }
+.wk-station { display: grid; gap: 8px; align-content: start; }
+.wk-station .wk-card { animation: wk-in .35s ease-out both; animation-delay: calc(.35s + var(--k, 0) * .25s); }
+.wk-track { display: block; block-size: 6px; border-radius: 999px; background: var(--color-track); overflow: hidden; position: relative; }
+.wk-track::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--seg); transform-origin: 0 50%; animation: wk-fill .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--k, 0) * .25s); }
+.wk-track[data-k='0'] { --seg: var(--color-icon-teal); }
+.wk-track[data-k='1'] { --seg: var(--color-icon-purple); }
+.wk-track[data-k='2'] { --seg: var(--color-icon-pink); }
+@keyframes wk-fill { from { transform: scaleX(0); } }
+@keyframes wk-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wk-added, .wk-view, .wk-sub, .wk-station .wk-card, .wk-track::after { animation: none; } .wk-caret-line { animation: none; } }
+@media (max-width: 640px) { .wk-page { padding: 20px; } .wk-board, .wk-line { grid-template-columns: 1fr; } }

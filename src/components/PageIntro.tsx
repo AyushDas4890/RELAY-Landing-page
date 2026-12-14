@@ -10,13 +10,13 @@ import { Doodle, PushPin } from './Notebook.tsx';
  * yellow sticky note, with four notes from a team's Monday stuck around it. Scrolling (wheel, touch,
  * arrow keys, Page Down or Space) scrubs the opening: the notes slide off to the edges, the torn strips
  * peel away, and the logo note lifts off the page toward you, uncovering the site underneath. Scrolling
- * back up scrubs it back. Left alone, it opens by itself after a few seconds. A click, Enter or Escape
- * skips it. Reduced motion skips it entirely.
+ * back up scrubs it back. Left alone, it opens by itself after a moment. The Skip button, a click, Enter or
+ * Escape skips it. Reduced motion skips it entirely. App shows it only on the home page, once per visit.
  */
 
 // Wheel distance (px) to go from closed to fully open.
 const TRAVEL = 900;
-const IDLE_MS = 3200;
+const IDLE_MS = 2200;
 
 // The notes around the logo: where each sits (vw/vh from centre), its tilt, and which way it leaves.
 const NOTES = [
@@ -97,6 +97,8 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
       lastY = y;
     };
     const onKey = (e: KeyboardEvent) => {
+      // Space on the focused Skip button skips, as a button should.
+      if (e.key === ' ' && (e.target as Element | null)?.classList?.contains('pi-skip')) { e.preventDefault(); finish(); return; }
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); nudge(e.key === 'ArrowDown' ? 140 : 320); }
       else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); nudge(e.key === 'ArrowUp' ? -140 : -320); }
       else if (e.key === 'Enter' || e.key === 'Escape') finish();
@@ -130,6 +132,7 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
 
   return (
     <motion.div className="pi" style={{ opacity: paperOpacity }} onClick={finish} role="presentation">
+      <button type="button" className="pi-skip" autoFocus onClick={(e) => { e.stopPropagation(); finish(); }}>Skip intro</button>
       <motion.i className="pi-strip pi-strip-l" style={{ x: stripL }} />
       <motion.i className="pi-strip pi-strip-r" style={{ x: stripR }} />
 

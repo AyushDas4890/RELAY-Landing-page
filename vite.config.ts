@@ -6,7 +6,8 @@ export default defineConfig({
   server: { port: 5174 },
   build: {
     rollupOptions: {
-      output: { manualChunks: { react: ['react', 'react-dom'], gsap: ['gsap'] } },
+      // Vendor code changes less often than the site, so it gets its own long-cached files.
+      output: { manualChunks: { react: ['react', 'react-dom', 'react-dom/client'], gsap: ['gsap'], motion: ['motion/react'] } },
     },
   },
 });

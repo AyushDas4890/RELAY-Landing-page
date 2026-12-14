@@ -12,31 +12,10 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { themes, defaultThemeSlug } from '../astryx-themes.ts';
 import { LogoMark } from './LogoIntro.tsx';
-import { Icon, type IconName } from './Icon.tsx';
+import { Icon } from './Icon.tsx';
+import { PAGES, pathOf, routeFrom, type Route } from '../routes.ts';
 
-// Public site routes. Each feature in the nav has its own page at a real path
-// (Vercel rewrites every path to index.html, and Vite's dev server does the same).
-export type FeatureRoute = 'overview' | 'huddles' | 'workflows' | 'search';
-// The help center has its own pages under /help/<article>; it is one route here.
-// 'reset' is the password reset page that Supabase's reset email links to; it is not in the nav.
-export type Route = 'home' | FeatureRoute | 'help' | 'reset';
-
-export const PAGES: { route: Exclude<Route, 'home' | 'reset'>; label: string; path: string; blurb: string; icon: IconName }[] = [
-  { route: 'overview', label: 'Overview', path: '/overview', blurb: 'Channels, threads, mentions and recaps', icon: 'message' },
-  { route: 'huddles', label: 'Huddles', path: '/huddles', blurb: 'Calls in any channel, notes afterwards', icon: 'headphones' },
-  { route: 'workflows', label: 'Workflows', path: '/workflows', blurb: 'Welcomes, answers and reminders', icon: 'zap' },
-  { route: 'search', label: 'Search', path: '/search', blurb: 'Ctrl K across every message and person', icon: 'search' },
-  { route: 'help', label: 'Help', path: '/help', blurb: 'Guides for every part of Relay', icon: 'bookmark' },
-];
-
-const RESET_PATH = '/reset';
-const routeFrom = (path: string): Route => {
-  if (/^\/help(\/|$)/.test(path)) return 'help';
-  const clean = path.replace(/\/+$/, '');
-  if (clean === RESET_PATH) return 'reset';
-  return PAGES.find((p) => p.path === clean)?.route ?? 'home';
-};
-export const pathOf = (r: Route) => (r === 'reset' ? RESET_PATH : PAGES.find((p) => p.route === r)?.path ?? '/');
+export { PAGES, pathOf, type FeatureRoute, type Route, type WorkspaceRoute } from '../routes.ts';
 
 export function useRoute(): [Route, (r: Route) => void] {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.pathname));
@@ -101,6 +80,7 @@ export function RouteLink({ to, go, className, children }: { to: Route; go: (r: 
   return <a href={pathOf(to)} className={className} onClick={onClick}>{children}</a>;
 }
 
+const HOME_TITLE = 'Relay: team chat, docs and tasks in one place';
 const FEATURES = PAGES.filter((p) => p.route !== 'help');
 
 // The public nav: brand left, product links centred, Log in and Open Relay right. Below the md
@@ -149,7 +129,7 @@ export function SiteFooter() {
         </Grid>
         <Divider />
         <HStack gap={4} wrap="wrap" vAlign="center" justify="between">
-          <HStack gap={2} vAlign="center"><LogoMark size={18} /><Text type="supporting">Relay. Built from public product behavior only.</Text></HStack>
+          <HStack gap={2} vAlign="center"><LogoMark size={18} /><Text type="supporting">Relay. Chat, docs and tasks for your team.</Text></HStack>
           <Text type="supporting">Powered by Flo Studios</Text>
         </HStack>
       </VStack>
@@ -171,6 +151,11 @@ export function SiteSection({ id, gap = 6, paddingBlockStart = 10, paddingBlockE
 // The frame every public page shares: always light (whatever the app theme is), the nav on top,
 // the page in AppShell's scrolling main, and the footer under it.
 export function SiteFrame({ route, onGetStarted, signedIn, footer = true, children }: { route: Route; onGetStarted?: () => void; signedIn?: boolean; footer?: boolean; children: ReactNode }) {
+  // The tab title names the page. The help center sets its own per article after this runs.
+  useEffect(() => {
+    const page = PAGES.find((p) => p.route === route);
+    document.title = page && route !== 'help' ? `${page.label}: ${page.blurb} · Relay` : HOME_TITLE;
+  }, [route]);
   // The nav gains a hairline and a soft shadow once the page scrolls under it (class on .site).
   useEffect(() => {
     const page = document.querySelector<HTMLElement>('.site-page');
