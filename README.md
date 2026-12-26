@@ -29,3 +29,6 @@ To add a page, add it to `PAGES` in `src/routes.ts` and describe it in `src/meta
 
 `styles.css` and `apple-app.css` hold the rules the site still shares with the app. The build drops Astryx styles that no
 imported component uses (`dropUnusedAstryxCss` in `vite.config.ts`). Fonts are served from `public/fonts`.
+
+On Cloudflare Pages, deploy `dist` as it is: `_headers` is made from `vercel.json` at build time, and `404.html` and addresses
+without `.html` need no settings. Build with `SITE_URL` and `VITE_APP_URL` set (see `.env.example`).

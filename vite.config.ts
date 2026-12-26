@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { headersFile } from './build/cloudflareHeaders.ts';
 import { sitePages } from './build/plugin.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -67,7 +68,7 @@ const vendor = (id: string) => {
 };
 
 export default defineConfig({
-  plugins: [react(), sitePages(), dropUnusedAstryxCss(), dropAstryxThemeGenerator()],
+  plugins: [react(), sitePages(), dropUnusedAstryxCss(), dropAstryxThemeGenerator(), headersFile()],
   // The theme's fonts.css imports Google's stylesheet; src/fonts.css serves the same fonts from this site.
   resolve: { alias: { '@astryxdesign/theme-neutral/fonts.css': here('./src/fonts.css') } },
   server: { port: 5174 },
