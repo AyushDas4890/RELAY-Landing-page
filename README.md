@@ -12,7 +12,7 @@ npm test
 
 "Log in" and "Get started" send people to the Relay app. Set `VITE_APP_URL` (see `.env.example`) to change where.
 
-Set `SITE_URL` to the address the site is served from (production is https://relay-landing-page-five.vercel.app).
+Set `SITE_URL` to the address the site is served from (production is https://relayhq.pages.dev).
 On Vercel it can stay unset; see `.env.example`.
 
 ## Pages
