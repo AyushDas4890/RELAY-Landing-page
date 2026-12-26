@@ -1,174 +1,211 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { gsap } from 'gsap';
 import { Icon } from './Icon.tsx';
-import { ENTER, EXIT, T, typeText, setText } from '../motion.ts';
+import { ENTER, EXIT, T, reduceMotion, typeText, setText } from '../motion.ts';
+import { WIDE, canvasWidth, chapterSpan, stillAt } from '../canvas.ts';
 
-// Motion-graphic "films" of the product. Each film is a mock of the real UI drawn on a fixed
-// 960x560 canvas and a GSAP timeline with one label per chapter ('c0', 'c1', …). The same
-// markup and timeline drive the full player (all chapters, with controls) and short clips
-// (one chapter on a loop), so a page explains a feature once and then zooms into each step.
+// Motion-graphic "films" of the product. Each film is a mock of the real UI and a GSAP timeline with one
+// label per chapter ('c0', 'c1', …) and, where a chapter's last frame is not its best one, a label for the
+// moment that is ('s2'). The same markup and timeline drive the full player (all chapters, with controls)
+// and short clips (one chapter), so a page explains a feature once and then zooms into each step.
+// The mock is laid out at the size it is shown at (see canvas.ts), so timelines measure, never assume.
 
-export interface Chapter { title: string; text: string }
-export type Build = (q: (selector: string) => Element[]) => gsap.core.Timeline;
+export interface Chapter { title: string; text: string; brief?: string }
+export type Q = (selector: string) => Element[];
+export type Build = (q: Q) => gsap.core.Timeline;
+type Tl = gsap.core.Timeline;
+type Probe = HTMLElement & { _tl?: Tl }; // console handle for checking frames: el._tl.seek('c2')
 
-const CANVAS_W = 960;
-const CANVAS_H = 560;
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const marks = (t: Tl) => ({ labels: t.labels, duration: t.duration() });
 
-// Scales the fixed canvas to the width of its frame.
-function Canvas({ children }: { children: ReactNode }) {
-  const fit = useRef<HTMLDivElement>(null);
+// The canvas width for a frame, re-measured as the frame resizes. 0 until the first measurement.
+function useCanvas(fit: RefObject<HTMLDivElement | null>): number {
+  const [w, setW] = useState(0);
   useLayoutEffect(() => {
     const el = fit.current!;
-    const size = () => el.style.setProperty('--s', String(el.clientWidth / CANVAS_W));
+    const size = () => {
+      const cw = canvasWidth(el.clientWidth);
+      el.style.setProperty('--s', String(el.clientWidth / cw));
+      setW(cw);
+    };
     size();
     const ro = new ResizeObserver(size);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [fit]);
+  return w;
+}
+
+// Keyed by width: a new width is a new layout, so the mock starts clean and its timeline is built again.
+function Canvas({ fit, w, h, chapter, children }: { fit: RefObject<HTMLDivElement | null>; w: number; h: number; chapter?: number; children: ReactNode }) {
   return (
-    <div className="fm-fit" ref={fit} style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}>
-      <div className="fm-canvas" style={{ width: CANVAS_W, height: CANVAS_H }}>{children}</div>
+    <div className="fm-fit" ref={fit} style={{ height: `calc(var(--s, 1) * ${h}px)` }}>
+      {w > 0 && <div key={w} className={`fm-canvas${w < WIDE ? ' is-compact' : ''}`} data-ch={chapter} style={{ width: w, height: h }}>{children}</div>}
     </div>
   );
 }
 
-const chapterBounds = (tl: gsap.core.Timeline, i: number, count: number): [number, number] => [
-  tl.labels[`c${i}`] ?? 0,
-  i + 1 < count ? tl.labels[`c${i + 1}`] : tl.duration(),
-];
-
-// Plays while on screen, pauses when scrolled away; a pause from the viewer sticks.
-function useInView(el: RefObject<HTMLElement | null>, onChange: (visible: boolean) => void) {
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => onChange(e.isIntersecting), { threshold: 0.35 });
-    io.observe(el.current!);
-    return () => io.disconnect();
-    // onChange reads refs only, so the observer is set up once.
-  }, []);
+// Builds a timeline and renders it to the end and back, so its opening state shows before it plays.
+function prime(build: Build, canvas: Element): Tl {
+  const t = build(gsap.utils.selector(canvas));
+  return t.pause().progress(1).progress(0);
 }
 
-export function Film({ chapters, build, label, children }: { chapters: Chapter[]; build: Build; label: string; children: ReactNode }) {
+export function Film({ chapters, build, label, height, children }: { chapters: Chapter[]; build: Build; label: string; height: { wide: number; compact: number }; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const tl = useRef<gsap.core.Timeline | null>(null);
+  const fit = useRef<HTMLDivElement>(null);
+  const tl = useRef<Tl | null>(null);
+  const reset = useRef<gsap.core.Tween | null>(null);
+  const at = useRef<number | null>(null);
   const heldByViewer = useRef(false);
   const visible = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [chap, setChap] = useState(0);
+  const w = useCanvas(fit);
+  const count = chapters.length;
 
   useLayoutEffect(() => {
-    const el = root.current!;
+    if (!w) return;
+    const el = root.current! as Probe;
+    const canvas = el.querySelector('.fm-canvas')!;
     const fills = el.querySelectorAll<HTMLElement>('.fm-chap i');
-    const ctx = gsap.context(() => {
-      const t = build(gsap.utils.selector(el.querySelector('.fm-canvas')));
-      // Render once to the end and back so the opening frame shows before the film plays.
-      t.pause().progress(1).progress(0);
-      let last = -1;
-      t.eventCallback('onUpdate', () => {
-        const now = t.time();
-        chapters.forEach((_, i) => {
-          const [a, b] = chapterBounds(t, i, chapters.length);
-          const p = Math.min(1, Math.max(0, (now - a) / (b - a)));
-          fills[i]?.style.setProperty('transform', `scaleX(${p})`);
-          if (now >= a && now < b && i !== last) { last = i; setChap(i); }
-        });
-      });
-      // The last frame fades out, the film resets while invisible, and the first frame fades back in.
-      const canvas = el.querySelector('.fm-canvas');
-      t.eventCallback('onComplete', () => {
-        gsap.to(canvas, { autoAlpha: 0, duration: T.reset, ease: EXIT, delay: 1.2, onComplete: () => {
-          t.pause(0);
-          gsap.to(canvas, { autoAlpha: 1, duration: T.reset, ease: ENTER, delay: 0.2, onComplete: () => { if (!heldByViewer.current && visible.current) t.play(); else setPlaying(false); } });
+    let t!: Tl;
+    const ctx = gsap.context(() => { t = prime(build, canvas); }, el);
+    let last = -1;
+    const show = () => {
+      const now = t.time();
+      for (let i = 0; i < count; i++) {
+        const [a, b] = chapterSpan(marks(t), i, count);
+        fills[i]?.style.setProperty('transform', `scaleX(${Math.min(1, Math.max(0, (now - a) / (b - a)))})`);
+        if (now >= a && now < b && i !== last) { last = i; setChap(i); }
+      }
+    };
+    t.eventCallback('onUpdate', show);
+    // The last frame fades out, the film resets while invisible, and the first frame fades back in.
+    t.eventCallback('onComplete', () => {
+      reset.current = gsap.to(canvas, { autoAlpha: 0, duration: T.reset, ease: EXIT, delay: 1.2, onComplete: () => {
+        t.pause(0);
+        show();
+        reset.current = gsap.to(canvas, { autoAlpha: 1, duration: T.reset, ease: ENTER, delay: 0.2, onComplete: () => {
+          reset.current = null;
+          if (!heldByViewer.current && visible.current) t.play(); else setPlaying(false);
         } });
-      });
-      tl.current = t;
-      (el as HTMLElement & { _tl?: gsap.core.Timeline })._tl = t; // console handle for checking frames
-      // Reduced motion: no autoplay; show the first chapter's finished frame.
-      if (reduceMotion()) t.seek(chapterBounds(t, 0, chapters.length)[1] - 0.01);
-    }, el);
-    return () => ctx.revert();
-  }, [build, chapters]);
+      } });
+    });
+    tl.current = t;
+    el._tl = t;
+    // Reduced motion: no autoplay; the first chapter shows as a finished still. A resize carries on from
+    // the same moment.
+    t.seek(at.current ?? (reduceMotion() ? stillAt(marks(t), 0, count) : 0));
+    show();
+    if (at.current !== null && visible.current && !heldByViewer.current && !reduceMotion()) t.play();
+    return () => { at.current = t.time(); reset.current?.kill(); reset.current = null; ctx.revert(); t.kill(); tl.current = null; };
+  }, [build, count, w]);
 
-  useInView(root, (v) => {
-    visible.current = v;
-    const t = tl.current;
-    if (!t || heldByViewer.current || reduceMotion()) return;
-    if (v) t.play(); else t.pause();
-    setPlaying(v);
-  });
+  // Plays while on screen, pauses when scrolled away; a pause from the viewer sticks.
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => {
+      visible.current = e.isIntersecting;
+      if (!tl.current || heldByViewer.current || reduceMotion()) return;
+      if (e.isIntersecting) tl.current.play(); else tl.current.pause();
+      setPlaying(e.isIntersecting);
+    }, { threshold: 0.35 });
+    io.observe(fit.current!);
+    return () => io.disconnect();
+  }, []);
 
-  const toggle = () => {
-    const t = tl.current!;
-    // Stopping or starting always cancels a reset fade, so the frame on screen is the real one.
-    const canvas = root.current!.querySelector('.fm-canvas');
-    gsap.killTweensOf(canvas);
-    gsap.set(canvas, { autoAlpha: 1 });
-    if (playing) { t.pause(); heldByViewer.current = true; setPlaying(false); return; }
-    heldByViewer.current = false;
-    if (t.progress() === 1) t.restart(); else t.play();
-    setPlaying(true);
+  // Stopping, starting or jumping cancels a reset fade, so the frame on screen is the real one.
+  const settle = () => {
+    reset.current?.kill();
+    reset.current = null;
+    gsap.set(root.current!.querySelector('.fm-canvas'), { autoAlpha: 1 });
+    return tl.current!;
   };
+  const toggle = () => {
+    const t = settle();
+    heldByViewer.current = playing;
+    if (playing) t.pause(); else if (t.progress() === 1) t.restart(); else t.play();
+    setPlaying(!playing);
+  };
+  // With reduced motion a chapter button shows that chapter's still instead of playing it.
   const jump = (i: number) => {
-    const t = tl.current!;
-    // Cancel a reset fade in progress so the chosen chapter is visible at once.
-    const canvas = root.current!.querySelector('.fm-canvas');
-    gsap.killTweensOf(canvas);
-    gsap.set(canvas, { autoAlpha: 1 });
+    const t = settle();
+    if (reduceMotion()) { t.pause(stillAt(marks(t), i, count), false); setPlaying(false); return; }
     heldByViewer.current = false;
     t.seek(`c${i}`).play();
     setPlaying(true);
   };
 
   return (
-    <figure className="fm-film" ref={root} aria-label={label}>
-      <div className="fm-stage"><Canvas>{children}</Canvas></div>
-      <figcaption className="fm-controls">
-        <button className="fm-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
-          {playing ? <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
-            : <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M3 1.5v11l9.5-5.5z" fill="currentColor" /></svg>}
-        </button>
-        <ol className="fm-chaps">
-          {chapters.map((c, i) => (
-            <li key={c.title}>
-              <button className={`fm-chap ${i === chap ? 'on' : ''}`} onClick={() => jump(i)}>
-                <span className="fm-bar"><i /></span>
-                <span className="fm-chap-title">{c.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+    <figure className="fm-film" ref={root} aria-label={label} data-playing={playing || undefined}>
+      <div className="fm-stage" aria-hidden><Canvas fit={fit} w={w} h={w < WIDE ? height.compact : height.wide}>{children}</Canvas></div>
+      <figcaption className="fm-panel">
+        <div className="fm-controls">
+          <button type="button" className="fm-play" onClick={toggle} aria-label={`${playing ? 'Pause' : 'Play'} film: ${label}`}>
+            {playing ? <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
+              : <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M3 1.5v11l9.5-5.5z" fill="currentColor" /></svg>}
+          </button>
+          <ol className="fm-chaps" aria-label="Chapters">
+            {chapters.map((c, i) => (
+              <li key={c.title}>
+                <button type="button" className={`fm-chap ${i === chap ? 'on' : ''}`} onClick={() => jump(i)} aria-current={i === chap ? 'step' : undefined} aria-label={`Chapter ${i + 1} of ${count}: ${c.title}`}>
+                  <span className="fm-bar"><i /></span>
+                  <span className="fm-chap-title">{c.title}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {/* Announced only while the film is stopped; reading out every chapter as it plays would interrupt. */}
+        <p className="fm-caption" aria-live={playing ? 'off' : 'polite'}><b>{chapters[chap].title}.</b> {chapters[chap].text}</p>
       </figcaption>
-      <p className="fm-caption" aria-live="polite"><b>{chapters[chap].title}.</b> {chapters[chap].text}</p>
     </figure>
   );
 }
 
-// One chapter of a film on a loop, for the detail sections under the player.
-export function Clip({ build, chapter, count, children }: { build: Build; chapter: number; count: number; children: ReactNode }) {
+// One chapter of a film, for the detail sections under the player. It is mounted when it comes near the
+// screen, plays through once when most of it is in view, then rests on its finished frame. Scrolling it
+// away rewinds it for the next visit. `height` is the canvas height from 400px wide up, and below that.
+export function Clip({ build, chapter, count, height, children }: { build: Build; chapter: number; count: number; height: [number, number]; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const loop = useRef<gsap.core.Tween | null>(null);
+  const fit = useRef<HTMLDivElement>(null);
+  const run = useRef<gsap.core.Tween | null>(null);
+  const visible = useRef(false);
+  const [near, setNear] = useState(false);
+  const w = useCanvas(fit);
+  const shown = near ? w : 0;
+
   useLayoutEffect(() => {
-    const el = root.current!;
+    if (!shown) return;
+    const el = root.current! as Probe;
     const ctx = gsap.context(() => {
-      const t = build(gsap.utils.selector(el.querySelector('.fm-canvas')));
-      t.pause().progress(1).progress(0);
-      const [a, b] = chapterBounds(t, chapter, count);
-      if (reduceMotion()) { t.seek(b - 0.01); return; }
-      // One chapter, then a fade to its first frame and again.
-      const canvas = el.querySelector('.fm-canvas');
-      const pass = (): gsap.core.Tween => t.tweenFromTo(a, b - 0.01, { paused: true, ease: 'none', onComplete: () => {
-        loop.current = gsap.to(canvas, { autoAlpha: 0, duration: T.reset, ease: EXIT, delay: 1.2, onComplete: () => {
-          t.seek(a);
-          loop.current = gsap.to(canvas, { autoAlpha: 1, duration: T.reset, ease: ENTER, delay: 0.2, onComplete: () => { loop.current = pass(); loop.current.play(); } });
-        } });
-      } });
+      const t = prime(build, el.querySelector('.fm-canvas')!);
+      const still = stillAt(marks(t), chapter, count);
+      el._tl = t;
+      if (reduceMotion()) { t.seek(still); return; }
+      const [a] = chapterSpan(marks(t), chapter, count);
       t.seek(a);
-      loop.current = pass();
+      run.current = t.tweenFromTo(a, still, { paused: true, ease: 'none' });
+      if (visible.current) run.current.play();
     }, el);
-    return () => ctx.revert();
-  }, [build, chapter, count]);
-  useInView(root, (v) => { if (v) loop.current?.play(); else loop.current?.pause(); });
-  return <div className="fm-clip" ref={root} aria-hidden><Canvas>{children}</Canvas></div>;
+    return () => { run.current = null; ctx.revert(); };
+  }, [build, chapter, count, shown]);
+
+  useEffect(() => {
+    const el = root.current!;
+    // The page scrolls inside the app shell, and a margin only counts against the observer's own root.
+    const nearby = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); nearby.disconnect(); } }, { root: el.closest('.astryx-layout-content'), rootMargin: '400px 0px' });
+    const inView = new IntersectionObserver(([e]) => {
+      visible.current = e.intersectionRatio >= 0.6;
+      if (visible.current) run.current?.play();
+      else if (!e.isIntersecting) run.current?.pause(0);
+    }, { threshold: [0, 0.6] });
+    nearby.observe(el);
+    inView.observe(el);
+    return () => { nearby.disconnect(); inView.disconnect(); };
+  }, []);
+
+  return <div className="fm-clip" ref={root} aria-hidden><Canvas fit={fit} w={shown} h={height[w < 400 ? 1 : 0]} chapter={chapter}>{children}</Canvas></div>;
 }
 
 // ---- Mock UI kit: small pieces of Relay's own interface, drawn at canvas scale. ----
@@ -201,6 +238,43 @@ export const Cursor = () => (
   </svg>
 );
 
+// The channel's messages, stacked up from the composer. `feedOf` below moves the stack as they land.
+export const Feed = ({ children }: { children: ReactNode }) => <div className="fm-feed"><div className="fm-stack">{children}</div></div>;
+
+export const Day = () => <div className="fm-day"><span>Today</span></div>;
+
+export const Typing = ({ who, className }: { who: string; className: string }) => (
+  <div className={`fm-typing ${className}`}><i /><i /><i /><span>{who} is typing</span></div>
+);
+
+// Keeps a feed anchored to the composer like a real one. Messages still to come hold their place in the
+// layout, so the stack sits pushed down by their height and rises as each one lands. A message that no
+// longer fits whole under the channel header fades out instead of being cut in half.
+// `next` is the first message still to come; `lift` makes room for something docked over the feed.
+export function feedOf(q: Q) {
+  const stack = q('.fm-stack')[0] as HTMLElement;
+  const box = stack.parentElement!;
+  const css = getComputedStyle(box);
+  const gap = parseFloat(getComputedStyle(stack).rowGap);
+  const room = box.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - stack.offsetHeight;
+  const rows = [...stack.children] as HTMLElement[];
+  const y = (next?: string, lift = 0) => (next ? stack.offsetHeight - (q(next)[0] as HTMLElement).offsetTop + gap : 0) - lift;
+  const cut = (to: number) => rows.filter((r) => room + r.offsetTop + to < -4);
+  return {
+    y,
+    start(tl: Tl, next?: string, lift?: number) {
+      tl.set(stack, { y: y(next, lift) }, 0);
+      const gone = cut(y(next, lift));
+      if (gone.length) tl.set(gone, { autoAlpha: 0 }, 0);
+    },
+    rise(tl: Tl, at: number | string, next?: string, lift?: number) {
+      tl.to(stack, { y: y(next, lift), duration: T.enter, ease: ENTER }, at);
+      const gone = cut(y(next, lift));
+      if (gone.length) tl.to(gone, { autoAlpha: 0, duration: 0.3, ease: ENTER }, '<');
+    },
+  };
+}
+
 // The app window every film is staged in: title bar, sidebar, channel header.
 export function Win({ channel, topic, actions, children, side = true }: { channel: string; topic?: string; actions?: ReactNode; children: ReactNode; side?: boolean }) {
   return (
@@ -227,5 +301,5 @@ export function Win({ channel, topic, actions, children, side = true }: { channe
 }
 
 // Typed text and cleared drafts, rendered by the timeline so scrubbing and chapter jumps stay correct.
-export const typeInto = (tl: gsap.core.Timeline, el: Element | undefined, text: string, at: number | string, duration = text.length * 0.045) => typeText(tl, el, text, at, duration);
-export const eraseText = (tl: gsap.core.Timeline, el: Element | undefined, text: string, at: number | string) => setText(tl, el, text, '', at);
+export const typeInto = (tl: Tl, el: Element | undefined, text: string, at: number | string, duration = text.length * 0.045) => typeText(tl, el, text, at, duration);
+export const eraseText = (tl: Tl, el: Element | undefined, text: string, at: number | string) => setText(tl, el, text, '', at);

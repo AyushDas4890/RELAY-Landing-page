@@ -32,7 +32,7 @@ interface Options {
   onLost: () => void;
 }
 
-export function createSheetScene(host: HTMLElement, art: HTMLCanvasElement, { measure, onPin, onDown, onLost }: Options): SheetScene {
+export function createSheetScene(host: HTMLElement, art: HTMLCanvasElement, { measure, onPin, onDown, onLost }: Options, startDown = false): SheetScene {
   const canvas = document.createElement('canvas');
   canvas.className = 'ps-live';
   canvas.setAttribute('aria-hidden', 'true');
@@ -102,15 +102,15 @@ export function createSheetScene(host: HTMLElement, art: HTMLCanvasElement, { me
     fixed[pins[pin]] = 0;
     onPin(pin, false);
   }
-  function hang() {
+  function hang(isDown = false) {
     cur.set(rest);
     prev.set(rest);
     // It is put up a little away from the wall, so it swings in and settles.
     for (let i = 0; i < N; i++) { const z = ((SHEET_H / 2 - rest[i * 3 + 1]) / SHEET_H) ** 2 * 0.5; cur[i * 3 + 2] = prev[i * 3 + 2] = z; }
     grabbed = -1;
-    down = false;
-    group.visible = true;
-    ([0, 1] as const).forEach((p) => { held[p] = true; fixed[pins[p]] = 1; onPin(p, true); });
+    down = isDown;
+    group.visible = !isDown;
+    ([0, 1] as const).forEach((p) => { held[p] = !isDown; fixed[pins[p]] = isDown ? 0 : 1; onPin(p, !isDown); });
   }
 
   function step() {
@@ -284,7 +284,7 @@ export function createSheetScene(host: HTMLElement, art: HTMLCanvasElement, { me
       canvas.remove();
     },
   };
-  hang();
+  hang(startDown);
   resize();
   run();
   return api;

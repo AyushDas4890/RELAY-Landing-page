@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { Landing } from './components/Landing.tsx';
 import { PageIntro } from './components/PageIntro.tsx';
 import { openApp } from './appUrl.ts';
+import { ANNOUNCER_ID } from './navigation.ts';
 import { introWanted } from './routes.ts';
 
 const INTRO_KEY = 'relay.introSeen';
@@ -26,6 +28,7 @@ export default function App() {
     <>
       {showIntro && <PageIntro onReveal={onReveal} onDone={onDone} />}
       {revealed && <Landing onGetStarted={openApp} />}
+      <VisuallyHidden as="div" role="status" id={ANNOUNCER_ID}>{null}</VisuallyHidden>
     </>
   );
 }

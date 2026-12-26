@@ -1,0 +1,30 @@
+/* The site's two typefaces, served from this domain (public/fonts, OFL licences beside them) so no page waits on
+   Google Fonts. vite.config.ts points the Astryx theme's own fonts.css, which imports Google's stylesheet, here.
+   Both files are Google's latin subsets; Figtree is a variable font. index.html preloads both. */
+@font-face {
+  font-family: Figtree; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('/fonts/figtree-latin-v9.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Patrick Hand'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/fonts/patrick-hand-latin-v25.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Stand-ins while those load: a system font scaled to the same line height and average width (measured on the
+   site's own copy against Arial), so the swap does not move the page. */
+@font-face {
+  font-family: 'Figtree Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 99.5%; ascent-override: 95.5%; descent-override: 25.1%; line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: 'Patrick Hand Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 80%; ascent-override: 130.2%; descent-override: 39%; line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+/* The theme's stacks (theme.css, a lower layer) with the stand-in added after Figtree. */
+:root, [data-astryx-theme] {
+  --font-family-body: Figtree, 'Figtree Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family-heading: var(--font-family-body);
+}

@@ -1,17 +1,17 @@
 // Public site routes, kept free of React so node:test can check them (routes.test.ts).
 import type { IconName } from './components/Icon.tsx';
 
-// Public site routes. Each feature in the nav has its own page at a real path
-// (Vercel rewrites every path to index.html, and Vite's dev server does the same).
+// Public site routes. Each one is a real path: the build writes an HTML file per page (build/pages.ts), and
+// any other path gets the 404 page.
 export type FeatureRoute = 'overview' | 'huddles' | 'workflows' | 'search';
 // Docs and Projects (pages and databases) are laid out by Workspace.tsx.
 export type WorkspaceRoute = 'docs' | 'projects';
 // The help center has its own pages under /help/<article>; it is one route here.
 // 'reset' is not in the nav. The app owns the password reset page now; an old reset link that lands here
-// is passed on to the app with its token (Landing.tsx).
-export type Route = 'home' | FeatureRoute | WorkspaceRoute | 'help' | 'reset';
+// is passed on to the app with its token (Landing.tsx). 'notfound' is every path that is none of the others.
+export type Route = 'home' | FeatureRoute | WorkspaceRoute | 'help' | 'reset' | 'notfound';
 
-export const PAGES: { route: Exclude<Route, 'home' | 'reset'>; label: string; path: string; blurb: string; icon: IconName }[] = [
+export const PAGES: { route: Exclude<Route, 'home' | 'reset' | 'notfound'>; label: string; path: string; blurb: string; icon: IconName }[] = [
   { route: 'overview', label: 'Overview', path: '/overview', blurb: 'Channels, threads, mentions and recaps', icon: 'message' },
   { route: 'docs', label: 'Docs', path: '/docs', blurb: 'Pages, wikis and whiteboards', icon: 'file' },
   { route: 'projects', label: 'Projects', path: '/projects', blurb: 'Tasks as a table, board, calendar, timeline or pipeline', icon: 'layout' },
@@ -25,10 +25,19 @@ const RESET_PATH = '/reset';
 export const routeFrom = (path: string): Route => {
   if (/^\/help(\/|$)/.test(path)) return 'help';
   const clean = path.replace(/\/+$/, '');
+  if (clean === '') return 'home';
   if (clean === RESET_PATH) return 'reset';
-  return PAGES.find((p) => p.path === clean)?.route ?? 'home';
+  return PAGES.find((p) => p.path === clean)?.route ?? 'notfound';
 };
 export const pathOf = (r: Route) => (r === 'reset' ? RESET_PATH : PAGES.find((p) => p.route === r)?.path ?? '/');
+
+// The footer's columns. Kept here as data so a test can check that every link goes somewhere real.
+export const FOOTER: { title: string; links: [label: string, href: string][] }[] = [
+  { title: 'Product', links: PAGES.filter((p) => p.route !== 'help').map((p) => [p.label, p.path]) },
+  { title: 'See it at work', links: [['A day in Relay', '/#proof'], ['Team setups', '/#teams'], ['Try the task board', '/#board']] },
+  { title: 'Help', links: [['Help center', '/help'], ['Getting started', '/help/sign-in'], ['Search tips', '/help/search'], ['Troubleshooting', '/help/slow-start']] },
+  { title: 'Your data', links: [['What admins can see', '/help/what-admins-see'], ['Data retention', '/help/retention-export'], ['Delete your account', '/help/delete-account']] },
+];
 
 // The notebook opening plays only on the home page, and only once per browser session; a link to any
 // other page opens that page straight away. `seen` is the session flag (App.tsx stores it).

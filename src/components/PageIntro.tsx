@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, animate, type MotionValue } from 'motion/react';
 import { LogoMark } from './LogoIntro.tsx';
 import { Doodle, PushPin } from './Notebook.tsx';
@@ -11,16 +11,17 @@ import { Doodle, PushPin } from './Notebook.tsx';
  * arrow keys, Page Down or Space) scrubs the opening: the notes slide off to the edges, the torn strips
  * peel away, and the logo note lifts off the page toward you, uncovering the site underneath. Scrolling
  * back up scrubs it back. Left alone, it opens by itself after a moment. The Skip button, a click, Enter or
- * Escape skips it. Reduced motion skips it entirely. App shows it only on the home page, once per visit.
+ * Escape skips it. Reduced motion, a link to one section (/#teams) and a tab opened in the background skip it
+ * entirely. App shows it only on the home page, once per visit.
  */
 
 // Wheel distance (px) to go from closed to fully open.
 const TRAVEL = 900;
-const IDLE_MS = 2200;
+const IDLE_MS = 1100;
 
 // The notes around the logo: where each sits (vw/vh from centre), its tilt, and which way it leaves.
 const NOTES = [
-  { tint: 'pink', x: -30, y: -22, r: -7, out: [-70, -40], kicker: '9:02 AM', text: 'Standup runs itself in a thread' },
+  { tint: 'pink', x: -30, y: -22, r: -7, out: [-70, -40], kicker: '9:00 AM', text: 'Standup runs itself in a thread' },
   { tint: 'green', x: 29, y: -24, r: 6, out: [70, -45], kicker: '9:30 AM', text: 'Every task has an owner' },
   { tint: 'blue', x: -27, y: 23, r: 5, out: [-70, 45], kicker: '11:00 AM', text: '/remind keeps the follow-up' },
   { tint: 'purple', x: 31, y: 21, r: -5, out: [70, 40], kicker: '2:00 PM', text: 'Decisions stay on the page' },
@@ -37,7 +38,7 @@ function OrbitNote({ n, p, i }: { n: (typeof NOTES)[number]; p: MotionValue<numb
     <motion.div className="pi-orbit" style={{ x, y, rotate }}>
       <motion.div className={`nb-note nb-${n.tint} pi-note`}
         initial={{ opacity: 0, scale: 1.15, y: -16 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.35 + i * 0.12 }}>
+        transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.06 + i * 0.06 }}>
         <span className="nb-fix nb-fix-tape" aria-hidden />
         <span className="pi-kicker">{n.kicker}</span>
         <span className="pi-text">{n.text}</span>
@@ -47,36 +48,44 @@ function OrbitNote({ n, p, i }: { n: (typeof NOTES)[number]; p: MotionValue<numb
 }
 
 export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?: () => void }) {
-  const reduce = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
-  const [gone, setGone] = useState(reduce);
+  const skip = useRef(!!location.hash || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
+  const [gone, setGone] = useState(skip);
 
   // `goal` is where scrolling has asked the opening to be; `p` follows it on a spring, so the scrub feels
   // like paper with a little weight rather than a scrollbar.
   const goal = useMotionValue(0);
-  const p = useSpring(goal, { stiffness: 120, damping: 26, mass: 0.6 });
+  const p = useSpring(goal, { stiffness: 260, damping: 32, mass: 0.6 });
   const finishing = useRef(false);
+  const [leaving, setLeaving] = useState(false);
 
   const finish = useCallback(() => {
     if (finishing.current) return;
     finishing.current = true;
-    void animate(goal, 1, { duration: 0.9, ease: [0.65, 0, 0.35, 1] });
-    // Safety net: if frames are throttled (a background tab), still hand over to the page.
-    window.setTimeout(() => { setGone(true); onReveal?.(); onDone(); }, 2600);
-  }, [goal, onDone, onReveal]);
+    setLeaving(true);
+    // The page mounts now, while the notes still cover it, so the work of mounting it is over by the time the paper
+    // fades and its own entrance plays as it is uncovered.
+    onReveal?.();
+    void animate(goal, 1, { duration: 0.5, ease: [0.65, 0, 0.35, 1] });
+  }, [goal, onReveal]);
+  // Safety net: if frames are throttled (a background tab), still hand over to the page.
+  useEffect(() => {
+    if (!leaving) return;
+    const t = window.setTimeout(() => { setGone(true); onDone(); }, 1400);
+    return () => window.clearTimeout(t);
+  }, [leaving, onDone]);
 
-  useEffect(() => { if (reduce) onDone(); }, [reduce, onDone]);
+  // Before the first paint, so skipping never shows an empty screen.
+  useLayoutEffect(() => { if (skip) onDone(); }, [skip, onDone]);
 
-  // The page underneath mounts as the paper starts to fade, so its entrance plays as it is uncovered;
-  // the opening unmounts once it has fully played out.
-  const revealed = useRef(false);
+  // Scrubbed by hand, the page has to be there before the paper turns see-through.
   useEffect(() => p.on('change', (v) => {
-    if (v > 0.7 && !revealed.current) { revealed.current = true; onReveal?.(); }
-    if (v > 0.985 && !gone) { setGone(true); onDone(); }
+    if (v > 0.6) onReveal?.();
+    if (v > 0.97 && !gone) { setGone(true); onDone(); }
   }), [p, gone, onDone, onReveal]);
 
   // Scroll input: wheel, touch drag and keys all push `goal`. Each input also restarts the idle timer.
   useEffect(() => {
-    if (reduce) return;
+    if (skip) return;
     let idle = window.setTimeout(finish, IDLE_MS);
     const nudge = (delta: number) => {
       if (finishing.current) return;
@@ -86,7 +95,8 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
       if (next >= 0.92) finish();
       else idle = window.setTimeout(finish, IDLE_MS);
     };
-    const onWheel = (e: WheelEvent) => { e.preventDefault(); nudge(e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY); };
+    // Ctrl and the wheel is the browser's zoom.
+    const onWheel = (e: WheelEvent) => { if (e.ctrlKey) return; e.preventDefault(); nudge(e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY); };
     let lastY: number | null = null;
     const onTouchStart = (e: TouchEvent) => { lastY = e.touches[0].clientY; };
     const onTouchMove = (e: TouchEvent) => {
@@ -97,6 +107,8 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
       lastY = y;
     };
     const onKey = (e: KeyboardEvent) => {
+      // Browser shortcuts stay the browser's, and once the opening is leaving the keys belong to the page.
+      if (finishing.current || e.ctrlKey || e.metaKey || e.altKey) return;
       // Space on the focused Skip button skips, as a button should.
       if (e.key === ' ' && (e.target as Element | null)?.classList?.contains('pi-skip')) { e.preventDefault(); finish(); return; }
       if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); nudge(e.key === 'ArrowDown' ? 140 : 320); }
@@ -114,17 +126,17 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('keydown', onKey);
     };
-  }, [reduce, goal, finish]);
+  }, [skip, goal, finish]);
 
   // The logo note lifts toward you and tips back like a page being peeled up, then the paper fades.
   const noteScale = useTransform(p, [0, 0.55, 1], [1, 1.25, 3.2]);
   const noteRotX = useTransform(p, [0.35, 1], [0, 58]);
   const noteRot = useTransform(p, [0, 1], [-3, 4]);
   const noteY = useTransform(p, [0.35, 1], ['0vh', '-30vh']);
-  const noteOpacity = useTransform(p, [0.7, 0.95], [1, 0]);
+  const noteOpacity = useTransform(p, [0.62, 0.9], [1, 0]);
   const stripL = useTransform(p, [0, 0.5], ['0vw', '-60vw']);
   const stripR = useTransform(p, [0, 0.5], ['0vw', '60vw']);
-  const paperOpacity = useTransform(p, [0.78, 1], [1, 0]);
+  const paperOpacity = useTransform(p, [0.7, 0.96], [1, 0]);
   const hintOpacity = useTransform(p, [0, 0.12], [1, 0]);
   const progress = useTransform(p, [0, 1], [0, 1]);
 
@@ -145,7 +157,7 @@ export function PageIntro({ onDone, onReveal }: { onDone: () => void; onReveal?:
           <LogoMark size={84} />
           <span className="pi-word">Relay</span>
           <span className="pi-tag">Team management, minus the meetings</span>
-          <Doodle kind="burst" className="pi-burst" />
+          <Doodle kind="burst" className="pi-burst" enter={0.45} />
         </motion.div>
       </div>
 

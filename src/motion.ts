@@ -35,14 +35,15 @@ export function offsetIn(el: HTMLElement, box: HTMLElement) {
 }
 
 // The pointer glides to an element inside `box`, then presses it. The pressed element dips for a
-// moment, the way a real button answers a click.
-export function pointAt(tl: gsap.core.Timeline, q: Q, box: string, target: string, at: At, opts: { dx?: number; dy?: number; press?: boolean } = {}) {
+// moment, the way a real button answers a click. `shift` is how far a transform has moved the element
+// down from its layout position by then. A target left out of this layout (display: none) is skipped.
+export function pointAt(tl: gsap.core.Timeline, q: Q, box: string, target: string, at: At, opts: { dx?: number; dy?: number; press?: boolean; shift?: number } = {}) {
   const el = q(target)[0] as HTMLElement | undefined;
   const root = el?.closest(box) as HTMLElement | null;
   const cursor = q('.mo-cursor');
-  if (!el || !root || !cursor.length) return tl;
+  if (!el?.offsetParent || !root || !cursor.length) return tl;
   const o = offsetIn(el, root);
-  const x = o.x + el.offsetWidth * (opts.dx ?? 0.5), y = o.y + el.offsetHeight * (opts.dy ?? 0.5);
+  const x = o.x + el.offsetWidth * (opts.dx ?? 0.5), y = o.y + el.offsetHeight * (opts.dy ?? 0.5) + (opts.shift ?? 0);
   tl.to(cursor, { x, y, duration: T.travel, ease: TRAVEL }, at);
   if (opts.press === false) return tl;
   return tl

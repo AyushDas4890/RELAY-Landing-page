@@ -9,7 +9,7 @@
   --nb-grid: rgba(64, 120, 190, .13);
   --nb-cell: 24px;
   --nb-ink: #1b1b1b;
-  --nb-hand: 'Patrick Hand', 'Comic Neue', var(--font-family-body);
+  --nb-hand: 'Patrick Hand', 'Patrick Hand Fallback', 'Comic Neue', var(--font-family-body);
   --nb-tape: rgba(250, 225, 158, .82);
   --nb-tape-blue: rgba(185, 215, 255, .85);
   --nb-tear: polygon(0% 4%, 2.5% 2.2%, 5% .5%, 7.5% 3%, 10% 1.8%, 12.5% 2%, 15% 2.3%, 17.5% 3.5%, 20% 2.4%, 22.5% 3.6%, 25% 1.1%, 27.5% 3.1%, 30% 4.6%, 32.5% .3%, 35% 2%, 37.5% 2.9%, 40% 2.7%, 42.5% .6%, 45% 4.2%, 47.5% 1.9%, 50% .7%, 52.5% 2.2%, 55% 3.8%, 57.5% 3.9%, 60% 2.5%, 62.5% 1.8%, 65% 3.8%, 67.5% 2.8%, 70% 1.7%, 72.5% 2.2%, 75% 4.7%, 77.5% 1.1%, 80% .7%, 82.5% 5.9%, 85% 1.8%, 87.5% .9%, 90% 4.2%, 92.5% 1.3%, 95% .6%, 97.5% 5.1%, 100% 1.4%, 100% 96.6%, 97.5% 99.7%, 95% 96.3%, 92.5% 99%, 90% 94.5%, 87.5% 98.1%, 85% 99.1%, 82.5% 97.6%, 80% 96.4%, 77.5% 97%, 75% 97.4%, 72.5% 99.5%, 70% 97.1%, 67.5% 98.2%, 65% 99.6%, 62.5% 99.8%, 60% 96.4%, 57.5% 97.3%, 55% 97.4%, 52.5% 96.2%, 50% 96.7%, 47.5% 98.2%, 45% 98%, 42.5% 98.2%, 40% 94.6%, 37.5% 98.2%, 35% 98.2%, 32.5% 98.9%, 30% 97.1%, 27.5% 97%, 25% 99.5%, 22.5% 98.9%, 20% 94.9%, 17.5% 96.6%, 15% 96.1%, 12.5% 96.3%, 10% 94.6%, 7.5% 97%, 5% 97.4%, 2.5% 97.8%, 0% 97.9%);
@@ -103,20 +103,27 @@
 .site-hero .site-stage::before { right: -30px; transform: rotate(-36deg); }
 .site-hero .site-stage::after { left: -30px; transform: rotate(36deg); background: var(--nb-tape-blue); }
 
-/* Time chips and labels are scraps of tape with hand lettering. */
+/* Time chips and labels are paper labels with hand lettering. Paper and an ink edge read on every tint. */
 .site-time-chip {
-  display: inline-block; padding: 2px var(--spacing-3); border-radius: 2px;
-  background: var(--nb-tape); box-shadow: none; color: var(--nb-ink);
-  font-family: var(--nb-hand); font-size: 18px; font-weight: 400;
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--spacing-3); border-radius: 2px;
+  background: var(--nb-paper); border: 1.5px solid var(--nb-ink); box-shadow: none; color: var(--nb-ink);
+  font-family: var(--nb-hand); font-size: 18px; font-weight: 400; line-height: 1.25; white-space: nowrap;
   transform: rotate(-2deg);
 }
 
 /* The Monday chapters are sticky notes: flat tint, perforated top edge, a strip of tape, a slight tilt. */
-.site-timeline { gap: var(--spacing-12); }
+.site-timeline { gap: var(--spacing-10); }
+/* Wide screens hang the shorter chapters two to a row, the later one lower, so the day still reads downwards. */
+@media (min-width: 1100px) {
+  .site-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-chapter { grid-column: 1 / -1; }
+  .site-chapter.is-half { grid-column: auto; align-self: start; }
+  .site-chapter.is-half + .is-half { margin-top: var(--spacing-12); }
+}
 .site-chapter {
   border-radius: 3px;
   border: 2px solid var(--nb-ink);
-  padding-top: calc(var(--spacing-8) + 10px);
+  padding: calc(var(--spacing-6) + 12px) var(--spacing-6) var(--spacing-5);
   box-shadow: 5px 6px 0 rgba(27, 27, 27, .07);
 }
 .site-chapter::before {
@@ -127,29 +134,48 @@
   content: ''; position: absolute; top: -16px; left: 50%; width: 112px; height: 28px; margin-left: -56px;
   background: var(--nb-tape-blue); clip-path: polygon(2% 4%, 98% 0, 100% 96%, 0 100%);
 }
+.site-timeline .site-chapter.tint-blue::after { background: var(--nb-tape); }
 .site-timeline .site-chapter:nth-child(odd) { transform: rotate(-.6deg); }
 .site-timeline .site-chapter:nth-child(even) { transform: rotate(.5deg); }
 /* Demos inside a note stay level so the UI reads straight. */
 .site-timeline .site-chapter:nth-child(odd) > * { transform: rotate(.6deg); }
 .site-timeline .site-chapter:nth-child(even) > * { transform: rotate(-.5deg); }
 
-/* The scroll rail is a dashed pen line; the clock dots are inked circles. */
+/* The scroll rail is a dashed pen line between two inked circles: the first chapter's top, the last one's foot. */
 .site-rail { width: 0; background: none; border-left: 2px dashed rgba(27, 27, 27, .35); }
 .site-rail i { left: -2px; width: 2px; background: var(--nb-ink); }
+.site-rail::before, .site-rail::after {
+  content: ''; position: absolute; z-index: 1; left: -7px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%;
+  background: var(--nb-paper); border: 2px solid var(--nb-ink);
+}
+.site-rail::before { top: -6px; background: var(--nb-ink); }
+.site-rail::after { bottom: -6px; }
 .site-dot { background: var(--color-background-card); color: var(--nb-ink); border: 2px solid var(--nb-ink); box-shadow: 0 0 0 4px var(--nb-paper); }
 
-/* The team setup is a spiral notebook page: rings down the left edge, ruled lines behind the text. */
+/* The team setup is a spiral notebook page. Everything on it keeps to one 28px line: the rules, the lettering that
+   sits on them, the gaps and the rings, so a page is always a whole number of lines and the last ring is whole. */
 .site-recipe {
-  position: relative;
-  padding-inline-start: calc(var(--spacing-8) + 28px);
-  background-image: repeating-linear-gradient(transparent 0 31px, rgba(27, 27, 27, .08) 31px 32px);
+  --line: 28px;
+  display: grid; padding: calc(var(--line) * 2) var(--spacing-8) calc(var(--line) * 2) 64px;
   background-color: var(--tint);
+  background-image:
+    linear-gradient(90deg, transparent 47px, rgba(27, 27, 27, .16) 47px 48px, transparent 48px),
+    repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgba(27, 27, 27, .1) calc(var(--line) - 1px) var(--line));
+  /* The rules move up from the foot of each line to just under its letters. */
+  background-position: 0 0, 0 -5px;
 }
 .site-recipe::before {
-  content: ''; position: absolute; left: -12px; right: auto; top: 18px; bottom: 18px; width: 30px; height: auto;
-  background:
-    radial-gradient(circle at 18px 50%, var(--nb-paper) 5px, var(--nb-ink) 5.5px 7.5px, transparent 8px) 0 0 / 30px 28px repeat-y;
+  left: -18px; right: auto; top: var(--line); bottom: var(--line); width: 48px; height: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 28' fill='none' stroke='%231b1b1b' stroke-linecap='round'%3E%3Ccircle cx='36' cy='14' r='4.5' fill='%23fbf9f4' stroke-width='1.5'/%3E%3Cpath d='M36 13 C 31 4, 9 4, 6 11 C 4 17, 11 19, 17 18' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 48px var(--line) space;
+  background-repeat: no-repeat space;
 }
+.site-recipe-page { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--line) var(--spacing-8); visibility: hidden; }
+.site-recipe-page.is-open { visibility: visible; }
+.site-recipe-page > div { display: grid; align-content: start; justify-items: start; grid-template-rows: var(--line); }
+.site-recipe-page .site-time-chip { height: 26px; }
+.site-recipe-page p { margin: 0; line-height: var(--line); }
+@media (prefers-reduced-motion: no-preference) { .site-recipe-page.is-open { animation: site-rise .35s cubic-bezier(.16, 1, .3, 1); } }
+@media (max-width: 860px) { .site-recipe-page { grid-template-columns: minmax(0, 1fr); } }
 
 /* Footer: a torn edge where the page meets it, on plain paper. */
 .site-page > footer {
@@ -195,10 +221,10 @@
 @media (min-width: 1240px) {
   /* The note sits in the left margin beside the window, clear of its sidebar, and the arrow curls under
      the window's edge to the input. */
-  .nb-hero-aside { display: block; position: absolute; z-index: 3; left: max(calc(552px - 50vw), calc(50% - 36vw - 176px)); bottom: 150px; /* never closer than 12px to the viewport edge (column is 1080 wide) */ width: 160px; pointer-events: none; }
+  .nb-hero-aside { display: block; position: absolute; z-index: 3; left: max(calc(552px - 50vw), calc(50% - var(--home-window) / 2 - 176px)); bottom: 150px; /* never closer than 12px to the viewport edge (column is 1080 wide) */ width: 160px; pointer-events: none; }
   .nb-hero-note { pointer-events: auto; width: 156px; font-family: var(--nb-hand); font-size: 18px; line-height: 1.15; padding-top: 32px; }
   .nb-hero-arrow { position: absolute; left: 60px; top: calc(100% - 4px); transform: scale(1.3); transform-origin: 0 0; }
-  .nb-hero-arrow path { vector-effect: non-scaling-stroke; }
+  .nb-hero-arrow > path { stroke-width: 1.9; } /* 2.4 once scaled; a non-scaling stroke would cut the drawn-in tail short */
 }
 
 /* Hero notes around the headline: a cancelled meeting on the left, Monday's checklist on the right
@@ -206,14 +232,16 @@
 .site-hero { position: relative; }
 .nb-hero-notes { display: none; }
 @media (min-width: 1180px) {
+  /* Two lines, so the headline stays between the notes at the narrow end too. */
+  .site-hero h1 { max-width: 10em; }
   .nb-hero-notes { display: block; position: absolute; inset: 0 0 auto 0; height: 420px; z-index: 2; pointer-events: none; }
   .nb-hero-notes > * { position: absolute; pointer-events: auto; }
   /* Both notes end above the demo window's top edge, where Relay Bot's robot crawls. */
   .nb-hero-meeting { left: max(20px, calc(50% - 690px)); top: 92px; width: 196px; }
   .nb-hero-list { right: max(20px, calc(50% - 690px)); top: 60px; width: 218px; }
   .nb-dd-1 { left: max(232px, calc(50% - 470px)); top: 64px; pointer-events: none; }
-  .nb-dd-2 { right: max(250px, calc(50% - 450px)); top: 300px; width: 26px; height: 26px; pointer-events: none; }
-  .nb-dd-3 { left: calc(50% - 300px); top: 26px; transform: rotate(-28deg); pointer-events: none; }
+  .nb-dd-2 { right: max(262px, calc(50% - 450px)); top: 232px; width: 26px; height: 26px; pointer-events: none; }
+  .nb-dd-3 { left: calc(50% - 338px); top: 20px; transform: rotate(-28deg); pointer-events: none; }
 }
 .nb-hand-title { font-family: var(--nb-hand); font-size: 26px; line-height: 1; }
 .nb-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -234,7 +262,7 @@
 .nb-board-head { display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-3) var(--spacing-5); border-bottom: 2px solid var(--nb-ink); font-family: var(--nb-hand); font-size: 22px; }
 .nb-board-count { font-family: var(--font-family-code); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
 .nb-board-cols { display: grid; grid-template-columns: repeat(3, 1fr); }
-.nb-col { min-height: 380px; padding: var(--spacing-4) var(--spacing-5) var(--spacing-8); }
+.nb-col { min-height: 348px; padding: var(--spacing-4) var(--spacing-5) var(--spacing-8); }
 .nb-col + .nb-col { border-left: 2px dashed rgba(27, 27, 27, .22); }
 .nb-col-label { margin-bottom: var(--spacing-5); font-family: var(--nb-hand); font-size: 24px; }
 .nb-col-label span { margin-left: var(--spacing-1); font-family: var(--font-family-code); font-size: 13px; color: var(--color-text-secondary); }
@@ -246,13 +274,19 @@
 .nb-card-owner { display: inline-flex; align-items: center; gap: var(--spacing-2); font-size: 13px; color: var(--color-text-secondary); }
 @media (max-width: 720px) {
   .nb-board-cols { grid-template-columns: 1fr; }
-  .nb-col { min-height: 0; padding-bottom: var(--spacing-5); }
+  .nb-col { min-height: 0; padding: var(--spacing-3) var(--spacing-4) var(--spacing-5); }
+  /* Two notes to a row, so all three columns fit on one screen and a tapped note is seen arriving. */
+  .nb-col-label { margin-bottom: var(--spacing-3); }
+  .nb-col-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-4); }
+  .nb-col-empty { grid-column: 1 / -1; }
+  .nb-card { padding: 26px var(--spacing-3) var(--spacing-3); }
+  .nb-card-title { font-size: 20px; }
   .nb-col + .nb-col { border-left: 0; border-top: 2px dashed rgba(27, 27, 27, .22); }
 }
 
 /* Ink dots around the pointer on the hero's paper (threeui/gridInk.ts), under everything stuck on it. */
 .nb-grid-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.site-hero > .site-section { position: relative; }
+.site-hero > .site-section { position: relative; width: 100%; } /* centred, so it would otherwise shrink to fit the demo's text */
 
 /* The meeting sheet (PinnedSheet.tsx). --ps-unit is the size of one sheet unit in pixels and --ps-top is the gap
    above the sheet; the 3D scene reads both, so the flat sheet, the pins and the 3D sheet line up. */
@@ -270,15 +304,40 @@
 .ps-under-text { max-width: 24ch; font-family: var(--nb-hand); font-size: 21px; line-height: 1.2; color: var(--color-text-secondary); }
 @media (max-width: 720px) { .ps { --ps-unit: 82; } }
 
-/* Three steps: three notes stuck in a row, with a dashed arrow sweeping under them. */
-.nb-steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-10); padding-top: var(--spacing-4); }
-.nb-step { min-height: 190px; }
-.nb-step-num { font-family: var(--nb-hand); font-size: 44px; line-height: 1; }
-.nb-step-title { font-weight: 600; }
+/* The close: the page ends as it began, on a torn strip of blue grid paper, with the three steps stuck to it. */
+#start { padding-block: var(--spacing-12) calc(var(--spacing-12) + var(--spacing-10)); }
+#start::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 -2vw var(--spacing-10);
+  background: linear-gradient(rgba(0, 57, 120, .14) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(0, 57, 120, .14) 1px, transparent 1px) 0 0 / 28px 28px, var(--color-background-blue);
+  clip-path: polygon(0 14px, 4% 5px, 9% 13px, 15% 3px, 22% 11px, 28% 2px, 34% 15px, 41% 6px, 47% 12px, 54% 1px, 60% 13px, 67% 5px, 73% 16px, 80% 4px, 86% 12px, 92% 2px, 97% 11px, 100% 4px, 100% calc(100% - 9px), 95% calc(100% - 2px), 89% calc(100% - 13px), 83% calc(100% - 4px), 76% calc(100% - 15px), 70% calc(100% - 3px), 63% calc(100% - 11px), 57% 100%, 50% calc(100% - 12px), 44% calc(100% - 3px), 37% calc(100% - 14px), 31% calc(100% - 5px), 24% calc(100% - 12px), 18% calc(100% - 1px), 11% calc(100% - 13px), 5% calc(100% - 4px), 0 calc(100% - 11px));
+}
+/* Blue tape would vanish on the blue strip. */
+#start .nb-fix-tape { background: var(--nb-tape); }
+.nb-steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-10); }
+/* The number stands in the margin, the words line up beside it. */
+.nb-step { display: grid; grid-template-columns: 28px 1fr; align-content: start; gap: var(--spacing-1) var(--spacing-3); min-height: 148px; padding-top: 36px; }
+.nb-step-num { grid-row: span 2; font-family: var(--nb-hand); font-size: 44px; line-height: 30px; }
+.nb-step-title { font-family: var(--nb-hand); font-size: 26px; line-height: 30px; }
 .nb-step-text { color: var(--color-text-secondary); }
+.nb-close { position: relative; display: grid; justify-items: center; justify-self: center; width: 100%; max-width: 640px; margin-inline: auto; }
+.nb-close .site-mascot { --u: 1.1px; }
+/* The card covers the robot from the chest down, so it looks over the top edge. */
+.nb-close-card {
+  position: relative; z-index: 3; display: grid; justify-items: center; gap: var(--spacing-3); width: min(100%, 340px); margin-top: -36px; padding: var(--spacing-6);
+  background: var(--color-background-card); border: 2px solid var(--nb-ink); border-radius: 3px; box-shadow: 5px 6px 0 rgba(27, 27, 27, .1);
+}
+.nb-close-card::before, .nb-close-card::after { content: ''; position: absolute; bottom: -10px; width: 72px; height: 22px; background: var(--nb-tape); clip-path: polygon(3% 0, 97% 6%, 100% 100%, 0 94%); }
+.nb-close-card::before { left: -26px; transform: rotate(36deg); }
+.nb-close-card::after { right: -26px; transform: rotate(-36deg); }
+.nb-close-arrow { position: absolute; left: calc(50% + 172px); top: -24px; width: 221px; height: 169px; }
+@media (max-width: 720px) {
+  #start { padding-block: var(--spacing-10) calc(var(--spacing-10) + var(--spacing-8)); }
+  #start::before { bottom: var(--spacing-6); }
+  .nb-close-arrow { display: none; }
+}
 /* The board heading carries the pen underline instead of the asterisk: one mark per heading. */
 .site-page:has(.site-hero) #board h2::after { display: none; }
-@media (max-width: 860px) { .nb-steps { grid-template-columns: 1fr; gap: var(--spacing-8); } }
+@media (max-width: 860px) { .nb-steps { grid-template-columns: 1fr; gap: var(--spacing-8); } .nb-step { min-height: 0; } }
 
 .nb-underline { display: block; margin-top: -4px; overflow: visible; }
 
@@ -287,7 +346,7 @@
    (the Astryx light-mode values) and is always light. */
 .pi {
   --nb-paper: #fbf9f4; --nb-grid: rgba(64, 120, 190, .13); --nb-ink: #1b1b1b; --nb-pin: #e8578c;
-  --nb-hand: 'Patrick Hand', 'Comic Neue', system-ui, sans-serif;
+  --nb-hand: 'Patrick Hand', 'Patrick Hand Fallback', 'Comic Neue', system-ui, sans-serif;
   --nb-tape: rgba(250, 225, 158, .82); --nb-tape-blue: rgba(185, 215, 255, .85);
   --color-background-yellow: #fae19e; --color-background-pink: #ffc0d7; --color-background-green: #bce0bb;
   --color-background-blue: #b9d7ff; --color-background-purple: #f7d5ff; --color-text-secondary: #474747;
@@ -350,19 +409,20 @@
 
 /* ===== Inner pages (feature pages, help) ===== */
 
-/* Margin notes beside each page's opening. They live only in the gutter outside the 1080px column, so they
-   never cover copy or the film, which means they need a viewport of 1440px or wider. */
-.site .site-page > .nb-margin-notes { display: none; position: absolute; inset: 0 0 auto 0; height: 460px; z-index: 2; pointer-events: none; }
+/* Margin notes beside each page's opening. They hang off the 1080px column's edges, always at least
+   --nb-off away from it, so they cannot reach the copy, the film or its tape. The gutter first holds a note
+   (140px, plus its tilt) at 1440px; below that they are not shown. */
+.site .site-page > .nb-margin-notes { --nb-edge: calc(50% + 540px); --nb-off: clamp(26px, calc((100vw - 1440px) * .25 + 26px), 72px); display: none; position: absolute; inset: 0 0 auto 0; height: 460px; z-index: 2; pointer-events: none; }
 @media (min-width: 1440px) { .site .site-page > .nb-margin-notes { display: block; } }
 .nb-margin-notes > * { position: absolute; pointer-events: auto; }
-.nb-margin-note { width: 166px; padding-inline: var(--spacing-4); }
-.nb-margin-note.is-left { left: max(12px, calc(50% - 724px)); top: 130px; }
-.nb-margin-note.is-right { right: max(12px, calc(50% - 724px)); top: 220px; }
-.nb-margin-notes.is-split .nb-margin-note.is-left { top: 290px; }
-.nb-margin-notes.is-split .nb-margin-note.is-right { top: 100px; }
-.nb-md-1 { left: calc(50% - 600px); top: 66px; pointer-events: none; }
-.nb-md-2 { right: calc(50% - 596px); top: 440px; width: 26px; height: 26px; pointer-events: none; }
-.nb-margin-notes.is-split .nb-md-2 { top: 40px; }
+.nb-margin-note { width: 140px; padding: 28px var(--spacing-3) var(--spacing-4); }
+.nb-margin-note.is-left { right: calc(var(--nb-edge) + var(--nb-off)); top: 130px; }
+.nb-margin-note.is-right { left: calc(var(--nb-edge) + var(--nb-off)); top: 180px; }
+.nb-margin-notes.is-split .nb-margin-note.is-left { top: 260px; }
+.nb-margin-notes.is-split .nb-margin-note.is-right { top: 110px; }
+.nb-md-1 { right: calc(var(--nb-edge) + 28px); top: 66px; pointer-events: none; }
+.nb-md-2 { left: calc(var(--nb-edge) + 44px); top: 400px; width: 26px; height: 26px; pointer-events: none; }
+.nb-margin-notes.is-split .nb-md-2 { top: 52px; }
 .nb-margin-note .nb-meeting-title { font-size: 21px; }
 .nb-margin-note .nb-meeting-note { font-size: 17px; }
 
@@ -387,13 +447,18 @@
 .nb-tilt:hover { rotate: 0deg; translate: 0 -3px; }
 
 /* The feature film is the product on the desk, like the home demo: ink outline and two strips of tape. */
-.site-film { position: relative; border: 2px solid var(--nb-ink); box-shadow: 6px 6px 0 rgba(27, 27, 27, .08); overflow: visible !important; }
+.site-film { position: relative; border: 2px solid var(--nb-ink); border-radius: 16px; box-shadow: 6px 6px 0 rgba(27, 27, 27, .08); overflow: visible !important; }
 .site-film::before, .site-film::after {
-  content: ''; position: absolute; z-index: 3; top: -14px; width: 120px; height: 30px; pointer-events: none;
+  content: ''; position: absolute; z-index: 3; top: -8px; width: 104px; height: 28px; pointer-events: none;
   background: var(--nb-tape); clip-path: polygon(3% 0, 97% 6%, 100% 100%, 0 94%);
 }
-.site-film::before { left: -26px; transform: rotate(-32deg); background: var(--nb-tape-blue); }
-.site-film::after { right: -26px; transform: rotate(32deg); }
+.site-film::before { left: -18px; transform: rotate(-32deg); background: var(--nb-tape-blue); }
+.site-film::after { right: -18px; transform: rotate(32deg); }
+@media (max-width: 720px) {
+  .site-film::before, .site-film::after { width: 64px; height: 20px; top: -13px; }
+  .site-film::before { left: -22px; }
+  .site-film::after { right: -22px; }
+}
 
 /* The closing card is a big yellow note with a pin. */
 .astryx-card.site-cta { position: relative; background: var(--color-background-yellow); border: 2px solid var(--nb-ink); border-radius: 3px; box-shadow: 6px 7px 0 rgba(27, 27, 27, .08); overflow: visible; rotate: -.4deg; }
@@ -403,21 +468,20 @@
   border: 2px solid var(--nb-ink); box-shadow: 2px 3px 0 rgba(27, 27, 27, .18);
 }
 
-/* The overview's plan band is a torn strip of tinted paper. */
-.site-section.tint-purple { clip-path: var(--nb-tear); padding-block: calc(var(--spacing-10) + 24px) !important; }
+/* The overview's plan band is a torn strip of tinted paper. The tear is in pixels, not --nb-tear's percentages,
+   which turn into long spikes when the band grows tall on a phone. */
+.site-section.tint-purple { clip-path: polygon(0% 6px, 5% 9px, 10% 3px, 15% 21px, 20% 13px, 25% 6px, 30% 13px, 35% 3px, 40% 9px, 45% 3px, 50% 13px, 55% 17px, 60% 9px, 65% 3px, 70% 6px, 75% 17px, 80% 3px, 85% 9px, 90% 17px, 95% 6px, 100% 3px, 100% calc(100% - 9px), 95% calc(100% - 6px), 90% calc(100% - 3px), 85% calc(100% - 21px), 80% calc(100% - 9px), 75% calc(100% - 3px), 70% calc(100% - 6px), 65% calc(100% - 9px), 60% calc(100% - 17px), 55% calc(100% - 9px), 50% calc(100% - 21px), 45% calc(100% - 9px), 40% calc(100% - 17px), 35% calc(100% - 3px), 30% calc(100% - 17px), 25% calc(100% - 9px), 20% calc(100% - 21px), 15% calc(100% - 13px), 10% calc(100% - 17px), 5% calc(100% - 6px), 0% calc(100% - 13px)); padding-block: calc(var(--spacing-10) + 24px) !important; }
 
 /* Step numbers ("01") are written by hand. */
-.site-page .site-time { font-family: var(--nb-hand); font-size: 26px; line-height: 1; color: var(--nb-ink); }
+.site-page .site-time { flex: none; min-width: 32px; font-family: var(--nb-hand); font-size: 26px; line-height: 1; color: var(--nb-ink); }
 
-/* Section headings on inner pages get the pen double underline. */
-.site-page:not(:has(.site-hero)) .site-section h2:not(.site-prose h2) {
-  padding-bottom: 14px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 18' fill='none' stroke='%231b1b1b' stroke-linecap='round'%3E%3Cpath d='M4 6 C 70 2, 160 3, 236 6' stroke-width='2.6'/%3E%3Cpath d='M22 14 C 90 10, 170 11, 226 13' stroke-width='2'/%3E%3C/svg%3E") left bottom / 150px 12px no-repeat;
-}
-.site-page:not(:has(.site-hero)) .site-section h2[class*='justify-center'], .site-page:not(:has(.site-hero)) .site-section [style*='center'] h2 { background-position: center bottom; }
+/* Section headings on inner pages get the pen double underline. It is an image in the text flow, so it follows
+   the heading's own alignment (left, centred, wrapped) and always sits under the words. */
+.site-page:not(:has(.site-hero)) .site-section h2:not(.site-prose h2, .site-runsheet h2)::after { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' viewBox='0 0 240 18' preserveAspectRatio='none' fill='none' stroke='%231b1b1b' stroke-linecap='round'%3E%3Cpath d='M4 6 C 70 2, 160 3, 236 6' stroke-width='2.6'/%3E%3Cpath d='M22 14 C 90 10, 170 11, 226 13' stroke-width='2'/%3E%3C/svg%3E") / ""; display: block; height: 12px; margin-top: 2px; line-height: 0; }
+@media (max-width: 720px) { .site-page:not(:has(.site-hero)) .site-section h2:not(.site-prose h2, .site-runsheet h2)::after { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='116' height='12' viewBox='0 0 240 18' preserveAspectRatio='none' fill='none' stroke='%231b1b1b' stroke-linecap='round'%3E%3Cpath d='M4 6 C 70 2, 160 3, 236 6' stroke-width='2.6'/%3E%3Cpath d='M22 14 C 90 10, 170 11, 226 13' stroke-width='2'/%3E%3C/svg%3E") / ""; } }
 
 /* Help: each category name gets a marker swipe, and keyed code reads like a keycap. */
-.site-runsheet h2 { width: fit-content; padding: 0 4px !important; margin-inline-start: -4px; background: linear-gradient(transparent 58%, var(--color-background-yellow) 58% 92%, transparent 92%) !important; }
+.site-runsheet h2 { width: fit-content; padding: 0 4px; margin-inline-start: -4px; background: linear-gradient(transparent 58%, var(--color-background-yellow) 58% 92%, transparent 92%); }
 
 /* Chapters 1 and 3 (even children: the rail is the first child) are held with a paper clip, not tape. */
 .site-timeline .site-chapter:nth-child(even)::after {
@@ -431,5 +495,10 @@
 @media (max-width: 720px) {
   .site-timeline .site-chapter:nth-child(n), .site-timeline .site-chapter:nth-child(n) > * { transform: none; }
   .site-hero .site-stage::before, .site-hero .site-stage::after { width: 72px; height: 22px; bottom: -8px; }
-  .site-recipe { padding-inline-start: calc(var(--spacing-5) + 24px); }
+  .site-timeline { gap: var(--spacing-8); padding-inline-start: var(--spacing-5); }
+  .site-rail { left: var(--spacing-1); }
+  .site-timeline .site-chapter { padding: calc(var(--spacing-5) + 8px) var(--spacing-4) var(--spacing-3); }
+  /* The time is a tab on the note's top edge, which gives each chapter a line back. */
+  .site-timeline .site-time-chip { position: absolute; top: -16px; right: var(--spacing-3); }
+  .site-recipe { padding-inline: 60px var(--spacing-4); }
 }

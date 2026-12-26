@@ -20,41 +20,49 @@ export function PinnedSheet() {
   const [live, setLive] = useState(false);
   const [held, setHeld] = useState([true, true]);
   const [down, setDown] = useState(false);
+  // The same as `held`, for the scene that may arrive after the flat sheet was already taken down.
+  const off = useRef(false);
   const touch = useMediaQuery('(pointer: coarse)');
   const still = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   useEffect(() => {
     const host = stage.current, art = flat.current;
     if (!host || !art) return;
-    let off = false;
+    let gone = false;
     let sizes: ResizeObserver | undefined;
-    const flatten = () => { scene.current?.dispose(); scene.current = null; if (!off) setLive(false); };
+    const flatten = () => { scene.current?.dispose(); scene.current = null; if (!gone) setLive(false); };
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       near.disconnect();
       void (async () => {
         await paintSheet(art);
-        if (still || off) return;
+        if (still || gone) return;
         try {
           const { createSheetScene } = await import('../threeui/sheetScene.ts');
-          if (off) return;
+          if (gone) return;
           scene.current = createSheetScene(host, art, {
             measure: () => ({ scale: parseFloat(getComputedStyle(host).getPropertyValue('--ps-unit')), top: parseFloat(getComputedStyle(host).getPropertyValue('--ps-top')) }),
             onPin: (pin, on) => setHeld((h) => h.map((v, i) => (i === pin ? on : v))),
             onDown: () => setDown(true),
             onLost: flatten,
-          });
+          }, off.current);
           sizes = new ResizeObserver(() => scene.current?.resize());
           sizes.observe(host);
           setLive(true);
-        } catch { flatten(); }
+        } catch (e) {
+          // No WebGL, or the script did not load: the flat sheet stays and its button does the same job.
+          console.warn('Pinned sheet stays flat:', e);
+          flatten();
+        }
       })();
-    }, { rootMargin: '600px 0px' });
+    }, // The page scrolls inside this box, and a margin only counts against the box named here.
+    { root: host.closest('.astryx-layout-content'), rootMargin: '600px 0px' });
     near.observe(host);
-    return () => { off = true; near.disconnect(); sizes?.disconnect(); flatten(); };
+    return () => { gone = true; near.disconnect(); sizes?.disconnect(); flatten(); };
   }, [still]);
 
   const falling = !held[0] && !held[1];
+  useEffect(() => { off.current = falling; }, [falling]);
   const toggle = () => {
     const up = down || falling;
     setDown(false);

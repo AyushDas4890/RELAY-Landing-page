@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- The link preview image (public/og.png), drawn at 1200x630. Render it with: scripts/brand-images.mjs -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Figtree:wght@400;500;600&display=block" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #1b1b1b; font-family: Figtree, sans-serif;
+    background: #fbf9f4 linear-gradient(rgba(64,120,190,.13) 1px, transparent 1px) -1px -1px / 30px 30px; }
+  body::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(64,120,190,.13) 1px, transparent 1px) -1px -1px / 30px 30px; }
+  .strip { position: absolute; left: -60px; top: -70px; width: 620px; height: 130px; transform: rotate(-3deg); background-color: #b9d7ff;
+    background-image: linear-gradient(rgba(0,57,120,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(0,57,120,.2) 1px, transparent 1px); background-size: 28px 28px;
+    clip-path: polygon(0 0, 100% 0, 100% 92%, 95% 97%, 90% 91%, 84% 99%, 78% 93%, 71% 100%, 65% 94%, 58% 98%, 51% 91%, 44% 99%, 37% 93%, 30% 98%, 23% 92%, 16% 99%, 9% 94%, 0 98%); }
+  .brand { position: absolute; left: 80px; top: 124px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 600; }
+  .brand img { width: 64px; height: 64px; }
+  h1 { position: absolute; left: 78px; top: 218px; font: 400 92px/1.04 'Patrick Hand'; }
+  h1 span { position: relative; z-index: 0; white-space: nowrap; }
+  h1 span::before { content: ''; position: absolute; z-index: -1; left: -8px; right: -12px; bottom: 6px; height: 36px; border-radius: 2px 6px 3px 8px; background: #ffc8df; transform: skewX(-8deg) rotate(-1deg); }
+  p { position: absolute; left: 80px; bottom: 82px; font-size: 32px; font-weight: 500; }
+  .note { position: absolute; width: 268px; padding: 44px 26px 28px; font: 400 31px/1.2 'Patrick Hand'; box-shadow: 6px 8px 0 rgba(27,27,27,.09); }
+  .note::before { content: ''; position: absolute; left: 14px; right: 14px; top: 14px; height: 11px; background: radial-gradient(circle, #fffffff2 3.6px, transparent 4.2px) 0 0 / 18px 11px repeat-x; }
+  .note::after { content: ''; position: absolute; left: 50%; top: -17px; width: 126px; height: 34px; margin-left: -63px; background: #b9d7ffd9; clip-path: polygon(3% 0, 97% 6%, 100% 100%, 0 94%); transform: rotate(-3deg); }
+  .note b { display: block; margin-bottom: 8px; font-size: 38px; font-weight: 400; }
+  .todo { right: 84px; top: 74px; background: #b8eacb; transform: rotate(4deg); }
+  .todo div { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .gone { right: 112px; top: 372px; background: #fae19e; transform: rotate(-4deg); }
+  .gone s { text-decoration-thickness: 3px; }
+</style>
+<div class="strip"></div>
+<div class="brand"><img src="../public/favicon.svg" alt="" />Relay</div>
+<h1>Team management,<br /><span>minus the meetings.</span></h1>
+<p>Team chat, docs and tasks in one place</p>
+<div class="note todo"><b>Today</b>
+  <div><svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="#1b1b1b" stroke-width="2"><rect x="2" y="3" width="15" height="15" rx="2" fill="#ffffffb3" /><path d="M5 11 L9 15 L19 2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>Post standup</div>
+  <div><svg width="28" height="28" viewBox="0 0 20 20" fill="none" stroke="#1b1b1b" stroke-width="2"><rect x="2" y="3" width="15" height="15" rx="2" fill="#ffffffb3" /></svg>Review the plan</div>
+</div>
+<div class="note gone"><b><s>Status meeting</s></b>It is all in the thread</div>

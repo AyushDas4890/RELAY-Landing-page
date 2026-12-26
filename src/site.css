@@ -27,16 +27,52 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .site-rise { animation: site-rise .6s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes site-rise { from { opacity: 0; transform: translateY(var(--spacing-3)); } to { opacity: 1; transform: none; } }
 
-/* Home page demos (HomeDemos.tsx). Everything that appears rises 8px and fades in, transform and
-   opacity only. --at is the beat a step waits for when a proof demo plays on scroll. */
+/* Home page demos (HomeDemos.tsx). Transform and opacity only. --at is the beat a step waits for when a
+   demo plays on scroll; going back to the opening state (Replay) never waits. */
 .home-step { opacity: 0; transform: translateY(var(--spacing-2)); transition: opacity .25s ease, transform .25s ease; }
 .home-step.is-on { opacity: 1; transform: none; transition: opacity .5s ease, transform .5s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--at, 0) * .3s); }
-.home-indent { padding-inline-start: var(--spacing-8); }
-.home-window { overflow: hidden; }
+.home-shell { width: 100%; }
+.home-msg { min-width: 0; overflow-wrap: anywhere; }
+.home-thread { margin-inline-start: var(--spacing-3); padding-inline-start: var(--spacing-4); border-inline-start: 2px solid var(--color-border); }
+/* Two states of one spot share a grid cell, so nothing around them moves. */
+.home-swap { display: grid; align-items: center; }
+.home-swap.is-end { flex: none; justify-items: end; }
+.home-swap > :has(> .home-dots:only-child) { align-self: start; }
+.home-swap > * { grid-area: 1 / 1; min-width: 0; transition: opacity .25s ease, transform .25s ease; }
+.home-swap > :last-child { opacity: 0; transform: translateY(var(--spacing-2)); }
+.home-swap.is-on > * { transition-delay: calc(var(--at, 0) * .3s); }
+.home-swap.is-on > :first-child { opacity: 0; }
+.home-swap.is-on > :last-child { opacity: 1; transform: none; transition: opacity .4s ease, transform .5s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--at, 0) * .3s + .15s); }
+.home-press { animation: home-press .3s 1.2s ease-in-out both; }
+@keyframes home-press { 50% { transform: scale(.94); } }
+.home-wait { padding: var(--spacing-5) var(--spacing-3); border: 2px dashed var(--color-border-emphasized); border-radius: var(--radius-container); color: var(--color-text-secondary); }
+.home-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--home-gap); --home-gap: var(--spacing-3); }
+.home-mover { position: relative; z-index: 1; transition: transform .25s ease; }
+.home-mover.is-on { transform: translateX(calc(100% + var(--home-gap))); transition: transform .8s 1s cubic-bezier(.3, 1.2, .4, 1); }
+.home-tag { flex: none; }
+.home-slip { transform: translate(var(--x), var(--y)) rotate(var(--r)); transition: transform .25s ease; }
+.home-slip.is-on { transform: none; transition: transform .6s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--at, 0) * .2s); }
+/* The hero window: the robot stands behind its top edge, so ducking down never covers the chrome. */
+.home-window { position: relative; z-index: 1; overflow: hidden; }
 .home-chrome, .home-side { background: var(--color-background-muted); }
-.home-body { height: 480px; }
-.home-feed { flex: 1; min-height: 0; overflow-y: auto; }
+/* As tall as the first screen allows, so the input is in view when the page opens. */
+.home-body { height: clamp(400px, calc(100svh - 492px), 460px); }
+.home-main { min-width: 0; }
+.home-side { flex: none; overflow: hidden; }
+/* Messages sit against the composer; older ones fade out under the header instead of being cut. */
+.home-feed { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-mask: linear-gradient(transparent, #000 var(--spacing-6)); mask: linear-gradient(transparent, #000 var(--spacing-6)); }
+.home-feed:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.home-feed-list { flex: none; margin-top: auto; padding: var(--spacing-4) var(--spacing-4) var(--spacing-2); }
+.home-day { display: flex; align-items: center; gap: var(--spacing-3); }
+.home-day::before, .home-day::after { content: ''; flex: 1; border-top: 1px solid var(--color-border); }
+.home-fresh { transition: opacity .3s ease; animation: home-fresh .4s ease both; }
+.home-fresh.is-leaving { animation: none; opacity: 0; }
+@keyframes home-fresh { from { opacity: 0; } }
+.home-chips { width: 0; min-width: 100%; overflow-x: auto; } /* scrolls sideways on phones instead of widening the page */
+.home-chips > * { flex: none; }
 .home-compose { border-top: 1px solid var(--color-border); }
+.home-field { position: relative; min-width: 0; }
+.home-ghost { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: var(--spacing-3); overflow: hidden; white-space: pre; font-family: var(--font-family-code); font-size: 14px; color: var(--color-text-primary); pointer-events: none; }
 .home-code { padding: 0 var(--spacing-1); border-radius: var(--radius-inner); background: var(--color-background-muted); font-family: var(--font-family-code); }
 .home-dots { display: inline-flex; gap: var(--spacing-1); padding-block: var(--spacing-1); }
 .home-dots i { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-icon-purple); animation: home-dot .9s ease-in-out infinite; }
@@ -45,19 +81,33 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 @keyframes home-dot { 0%, 100% { opacity: .35; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
 .home-caret { display: inline-block; width: 1px; height: 1em; margin-inline-start: 1px; vertical-align: text-bottom; background: currentColor; animation: home-blink 1s steps(1) infinite; }
 @keyframes home-blink { 50% { opacity: 0; } }
+.is-held :is(.home-dots i, .home-caret) { animation-play-state: paused; }
 /* Relay Bot's robot on the demo window's top edge (HomeDemos.tsx useBotWalker). GSAP moves .site-bot
-   (crawl, peek); .is-waving swings its right arm from the shoulder. */
-.site-stage { position: relative; margin-top: var(--spacing-12); }
-/* The hero demo breaks out of the 1080px column and covers ~72% of the viewport width, centred. */
-@media (min-width: 860px) {
-  .site-hero .site-stage { width: 72vw; max-width: none; align-self: center; left: 50%; transform: translateX(-50%); }
+   (crawl, duck); .is-waving swings its right arm from the shoulder. The stage's margin plus the section gap
+   is the robot's headroom: 94u of robot, a 6px hop and a 3px float must end below the buttons above. */
+.site-stage { position: relative; isolation: isolate; margin-top: calc(var(--spacing-12) + var(--spacing-3)); }
+/* From here up the hero demo breaks out of the 1080px column, centred. Notebook.css reads the same width
+   for the note beside it. */
+.site-hero { --home-window: min(72vw, 1160px); }
+@media (min-width: 1240px) {
+  .site-hero .site-stage { width: var(--home-window); max-width: none; align-self: center; }
 }
-.site-bot { --u: .9px; position: absolute; z-index: 2; left: 0; top: calc(-86 * var(--u)); pointer-events: none; }
+.site-bot { --u: .7px; position: absolute; z-index: 0; left: 0; top: calc(-94 * var(--u)); pointer-events: none; }
 .site-bot .nx-bot-shadow { display: none; }
 .site-bot.is-waving .nx-arm.r { animation: site-wave .7s ease-in-out 3; }
 @keyframes site-wave { 0%, 100% { transform: rotate(-14deg); } 30% { transform: rotate(-160deg); } 65% { transform: rotate(-125deg); } }
 @media (prefers-reduced-motion: reduce) { .site-bot { left: var(--spacing-3); } .site-bot .nx-arm.r { animation: none; } }
-@media (max-width: 720px) { .home-body { height: 440px; } }
+@media (max-width: 720px) {
+  .home-body { height: 372px; }
+  .home-board { --home-gap: var(--spacing-2); }
+  .home-task { padding: var(--spacing-2) !important; }
+}
+/* The smallest phones: room for whole words in the board's three columns. */
+@media (max-width: 360px) {
+  .home-task { padding: var(--spacing-1) !important; }
+  .home-task span { font-size: 13px; }
+  .home-task .astryx-avatar { display: none; }
+}
 /* "Why it is free": one full screen, centred. */
 /* Hero: a soft aurora of three slow blobs behind the headline. */
 /* The aurora is part of the shared frame, so every public page gets the same wash behind its top. */
@@ -79,7 +129,7 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .site-rail { position: absolute; left: var(--spacing-2); top: 0; bottom: 0; width: 2px; background: var(--color-border); }
 .site-rail i { position: absolute; inset: 0; background: var(--color-icon-purple); transform-origin: top; transform: scaleY(var(--p)); }
 .site-timeline, .site-chapter { min-width: 0; max-width: 100%; }
-.site-chapter > * { min-width: 0; }
+.site-chapter > *, .site-timeline .site-chapter > * > * { min-width: 0; }
 .site-chapter { position: relative; padding: var(--spacing-8); border-radius: var(--radius-page); background: var(--tint); }
 .tint-purple { --tint: var(--color-background-purple); }
 .tint-green { --tint: var(--color-background-green); }
@@ -93,6 +143,23 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .site-row { padding: var(--spacing-3) var(--spacing-5); }
 /* The nav picks up a hairline and soft shadow once the page scrolls under it. */
 .site.is-scrolled header, .site.is-scrolled nav { box-shadow: var(--shadow-low); }
+.site.is-scrolled .site-page nav { box-shadow: none; }
+/* The page you are on, marked on the Product menu and on its row inside. */
+.site .site-nav-here { background: var(--color-background-muted); color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
+.site-nav-icon { display: grid; }
+.site :is(a, [role='menuitem']):has(> * > .site-nav-icon.is-here) { background: var(--color-background-yellow); }
+/* Fingers need 40px: the bar, the drawer and the footer grow on touch screens and narrow windows. */
+@media (max-width: 767px), (pointer: coarse) {
+  .site :is([role='banner'], [role='contentinfo'], .site-lost, dialog) :is(a, button) { min-height: 40px; }
+  .site :is([role='banner'], dialog) button { min-width: 40px; }
+  .site dialog a:has(.site-nav-icon) { padding-block: var(--spacing-2); }
+  .site :is(.site-footer-links, .site-lost-links) a { display: inline-flex; align-items: center; min-height: 40px; }
+  .site .site-footer-links > * { gap: 0; }
+  .site .site-lost-links { row-gap: 0; }
+}
+/* Page not found: the note and Relay Bot beside the message, under it on a phone. */
+.site-lost { min-height: 52vh; }
+.site-lost-note { width: 220px; }
 
 /* Home feature cards: wide cards hold copy and preview side by side; .site-flip puts the preview first. */
 .site-feature-copy { flex: 0 0 34%; }
@@ -114,9 +181,61 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .site-prose ul { list-style: disc; }
 .site-prose ol { list-style: decimal; }
 .site-prose code { padding: 0 var(--spacing-1); border-radius: var(--radius-inner); background: var(--color-background-muted); font-family: var(--font-family-code); font-size: .9em; }
+.site-prose :is(p, li, li > *) { font-size: 16px; line-height: 26px; }
+/* Headings carry their own link; the mark shows on hover or focus, and always where there is no hover. */
+.site-prose h2 { margin-top: var(--spacing-3); scroll-margin-top: var(--spacing-6); }
+.help-anchor { color: inherit; text-decoration: none; }
+.help-anchor .icon { display: inline-block; margin-inline-start: var(--spacing-2); vertical-align: -1px; opacity: 0; transition: opacity .15s; }
+.help-anchor:is(:hover, :focus-visible) .icon { opacity: .7; }
+@media (hover: none) { .help-anchor .icon { opacity: .45; } }
+.help-toc { display: flex; flex-wrap: wrap; gap: var(--spacing-1) var(--spacing-5); padding: var(--spacing-3) 0 var(--spacing-3) var(--spacing-4); border-inline-start: 2px solid var(--color-background-pink); font-size: 15px; line-height: 24px; }
+.help-toc span { flex-basis: 100%; font-size: 13px; line-height: 20px; color: var(--color-text-secondary); }
+.help-toc a, .help-around a { color: var(--nb-ink); }
+.help-around { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-4); margin-block: var(--spacing-4) var(--spacing-2); }
+.help-around a { display: grid; align-content: start; gap: var(--spacing-1); padding: var(--spacing-4); border-radius: 3px; background: var(--color-background-card); box-shadow: 0 0 0 1px var(--color-border), 3px 4px 0 rgba(27, 27, 27, .07); font-weight: var(--font-weight-medium); line-height: 24px; text-decoration: none; }
+.help-around a:hover { box-shadow: 0 0 0 2px var(--nb-ink), 3px 4px 0 rgba(27, 27, 27, .07); }
+.help-around small { display: flex; gap: var(--spacing-1); align-items: center; font-size: 13px; font-weight: 400; line-height: 20px; color: var(--color-text-secondary); }
+.help-around .is-next { grid-column: 2; text-align: end; }
+.help-around .is-next small { justify-content: flex-end; }
 
-/* The feature film sits flush in its card; "Next" reads as a plain link. */
-.site-film .fm-stage { padding: 0; background: none; }
+/* Help search: one large field on the page's paper, and its results as a ruled list. */
+.help-search { display: grid; gap: var(--spacing-4); min-width: 0; }
+.help-field { position: relative; display: flex; align-items: center; gap: var(--spacing-3); max-width: 720px; height: 64px; padding-inline: var(--spacing-5) var(--spacing-3); border: 2px solid var(--nb-ink); border-radius: 4px; background: var(--color-background-card); box-shadow: 5px 6px 0 rgba(27, 27, 27, .08); transition: box-shadow .15s; }
+.help-field:focus-within { box-shadow: 0 0 0 3px var(--color-background-yellow), 5px 6px 0 3px rgba(27, 27, 27, .08); }
+.help-field .icon { flex: none; }
+.help-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 20px; line-height: 28px; text-overflow: ellipsis; }
+.help-field input:focus { box-shadow: none; outline: none; }
+.help-field input::placeholder { color: var(--color-text-secondary); opacity: 1; }
+.help-field button { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 4px; }
+.help-field button:hover { background: var(--color-background-muted); }
+.help-search kbd { padding: 2px 8px; border: 1px solid var(--color-border); border-bottom-width: 2px; border-radius: 4px; background: var(--color-background-card); font-family: var(--font-family-code); font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
+.help-field kbd { margin-inline-end: var(--spacing-2); }
+.help-try { display: flex; flex-wrap: wrap; gap: var(--spacing-1) var(--spacing-4); align-items: center; min-height: 24px; font-size: 15px; line-height: 24px; color: var(--color-text-secondary); }
+.help-try > span:empty { display: none; }
+.help-try button { color: var(--nb-ink); text-decoration: underline; text-decoration-color: rgba(27, 27, 27, .35); text-underline-offset: 3px; }
+.help-try button:hover { text-decoration-color: currentColor; }
+.help-search :is(a, button):focus-visible { outline: 2px solid var(--nb-ink); outline-offset: 2px; }
+.help-hits { margin: 0; padding: 0; border-radius: 3px; background: var(--color-background-card); box-shadow: 0 0 0 1px var(--color-border), 3px 4px 0 rgba(27, 27, 27, .07); list-style: none; }
+.help-hits li + li { border-top: 1px solid rgba(64, 120, 190, .3); }
+.help-hits a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--spacing-1) var(--spacing-6); padding: var(--spacing-4) var(--spacing-5); color: var(--nb-ink); text-decoration: none; }
+.help-hits a:is(:hover, :focus-visible) { background: var(--color-background-muted); }
+.help-hit-title { font-size: 17px; font-weight: var(--font-weight-medium); line-height: 24px; }
+.help-hit-text { grid-column: 1; font-size: 15px; line-height: 24px; color: var(--color-text-secondary); }
+.help-hit-in { display: flex; grid-area: 1 / 2; gap: var(--spacing-3); align-items: center; font-size: 13px; line-height: 24px; color: var(--color-text-secondary); }
+.help-hits mark { padding-inline: 1px; margin-inline: -1px; border-radius: 2px; background: linear-gradient(transparent 20%, var(--color-background-yellow) 20% 92%, transparent 92%); color: inherit; }
+.help-none { display: grid; justify-items: start; gap: var(--spacing-4); padding: var(--spacing-6); border: 2px dashed rgba(27, 27, 27, .25); border-radius: 4px; background: var(--color-background-card); }
+.help-index { padding-top: var(--spacing-4); }
+@media (max-width: 720px) {
+  .help-field { height: 56px; padding-inline: var(--spacing-4) var(--spacing-2); }
+  .help-field input { font-size: 17px; }
+  .help-search kbd { display: none; }
+  .help-hits a { grid-template-columns: minmax(0, 1fr); padding: var(--spacing-4); }
+  .help-hit-in { grid-area: auto; }
+  .help-around { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-3); }
+  .help-around .is-next { grid-column: 1; }
+}
+
+/* "Next" reads as a plain link. */
 .site-next { color: var(--color-text-accent); font-weight: var(--font-weight-medium); text-decoration: none; }
 .site-next:hover { text-decoration: underline; }
 .site-shot, .site-film { scroll-margin-top: var(--spacing-10); }
@@ -125,7 +244,8 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .site-rise, .home-dots i, .home-caret, .site-aurora i { animation: none; }
   .site-mark::before { animation: none; transform: none; }
-  .home-step { transition: none; }
+  .home-step, .home-swap.is-on > *, .home-swap.is-on > :last-child, .home-mover.is-on, .home-slip.is-on { transition: none; }
+  .home-fresh, .home-press { animation: none; }
 }
 
 /* ===== Aurora backdrop (boot screen and workspace picker) ===== */

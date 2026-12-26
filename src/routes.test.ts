@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PAGES, introWanted, pathOf, routeFrom } from './routes.ts';
+import { readFileSync } from 'node:fs';
+import { ARTICLES } from './help.ts';
+import { FOOTER, PAGES, introWanted, pathOf, routeFrom } from './routes.ts';
 
 test('every page path maps back to its route, with or without a trailing slash', () => {
   for (const p of PAGES) {
@@ -12,12 +14,27 @@ test('every page path maps back to its route, with or without a trailing slash',
 
 test('help articles, reset links and unknown paths', () => {
   assert.equal(routeFrom('/help/sign-in'), 'help');
-  assert.equal(routeFrom('/helpful'), 'home');
+  assert.equal(routeFrom('/helpful'), 'notfound');
   assert.equal(routeFrom('/reset'), 'reset');
   assert.equal(routeFrom('/'), 'home');
-  assert.equal(routeFrom('/no-such-page'), 'home');
+  assert.equal(routeFrom('/no-such-page'), 'notfound');
+  assert.equal(routeFrom('/overview/more'), 'notfound');
+  assert.equal(routeFrom('/Overview'), 'notfound');
   assert.equal(pathOf('home'), '/');
   assert.equal(pathOf('reset'), '/reset');
+});
+
+test('every footer link goes to a real page, once', () => {
+  const home = readFileSync(new URL('./components/Landing.tsx', import.meta.url), 'utf8');
+  const links = FOOTER.flatMap((c) => c.links);
+  for (const [label, href] of links) {
+    const [path, hash] = href.split('#');
+    if (hash) assert.ok(path === '/' && home.includes(`id="${hash}"`), `${label}: no #${hash} on the home page`);
+    else if (path.startsWith('/help/')) assert.ok(ARTICLES.some((a) => `/help/${a.slug}` === path), label);
+    else assert.ok(PAGES.some((p) => p.path === path), label);
+  }
+  assert.equal(new Set(links.map(([, href]) => href)).size, links.length);
+  assert.equal(new Set(links.map(([label]) => label)).size, links.length);
 });
 
 test('the opening plays only on the home page, once per session', () => {
