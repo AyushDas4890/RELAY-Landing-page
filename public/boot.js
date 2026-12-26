@@ -1,8 +1,8 @@
 // Runs before the page paints. It lives in its own file so the Content-Security-Policy in vercel.json can refuse
 // inline scripts. A snippet pasted into index.html will not run: put it here.
 
-// Google tag (GTM-KDVRDZZX). Events queue in dataLayer from the start; the tag itself is fetched once the page has
-// loaded and gone idle, so it never competes with the first paint. A password reset link carries its token in the
+// Google tag (GTM-KDVRDZZX). Fetched only for visitors who allowed analytics cookies (src/cookies.ts), once the page
+// has loaded and gone idle, so it never competes with the first paint. A password reset link carries its token in the
 // address and the tag reports addresses, so a page like that gets no tag and nothing in dataLayer.
 window.dataLayer = window.dataLayer || [];
 function gtag() { dataLayer.push(arguments); }
@@ -10,13 +10,20 @@ function gtag() { dataLayer.push(arguments); }
   var path = location.pathname;
   try { path = decodeURIComponent(path); } catch (e) { /* a malformed address is compared as it is */ }
   if (/^\/+reset(\/|$)/i.test(path) || /[?&#]token=/i.test(location.href)) return;
-  gtag('js', new Date());
+  var loaded = false;
   function load() {
+    if (loaded) return;
+    loaded = true;
+    gtag('js', new Date());
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KDVRDZZX';
     document.head.appendChild(s);
   }
+  window.addEventListener('relay:cookies-accepted', load);
+  var choice = null;
+  try { choice = localStorage.getItem('relay.cookies'); } catch (e) { /* storage blocked: not asked, so not allowed */ }
+  if (choice !== 'yes') return;
   window.addEventListener('load', function () {
     // Safari has no requestIdleCallback.
     if (window.requestIdleCallback) requestIdleCallback(load, { timeout: 4000 });

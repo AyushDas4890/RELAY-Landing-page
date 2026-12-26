@@ -13,6 +13,8 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { themes, defaultThemeSlug } from '../astryx-themes.ts';
 import { LogoMark } from './LogoIntro.tsx';
 import { Icon } from './Icon.tsx';
+import { CookieBar } from './CookieBar.tsx';
+import { COOKIES_ASK } from '../cookies.ts';
 import { APP_URL } from '../appUrl.ts';
 import { navigate, useArrival } from '../navigation.ts';
 import { FOOTER, PAGES, pathOf, type Route } from '../routes.ts';
@@ -92,7 +94,8 @@ export function SiteFooter() {
             <HStack gap={2} vAlign="center"><LogoMark size={22} /><Text weight="semibold">Relay</Text></HStack>
             <Text type="supporting">Chat, docs and tasks for your team. Powered by Flo Studios.</Text>
           </VStack>
-          <HStack gap={2} vAlign="center">
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Button label="Cookie settings" variant="ghost" size="lg" onClick={() => window.dispatchEvent(new Event(COOKIES_ASK))} />
             <Button label="Log in" variant="ghost" size="lg" href={APP_URL} />
             <Button label="Get started" variant="secondary" size="lg" href={APP_URL} />
           </HStack>
@@ -145,6 +148,7 @@ export function SiteFrame({ route, onGetStarted, signedIn, footer = true, busy =
           {children}
           {footer && <SiteFooter />}
         </VStack>
+        <CookieBar />
       </AppShell>
     </Theme>
   );
