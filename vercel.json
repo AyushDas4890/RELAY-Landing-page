@@ -6,6 +6,12 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "relay-landing-page-five.vercel.app" }],
+      "destination": "https://relayhq.pages.dev/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "relay-landing-page-five.vercel.app" }],
       "destination": "https://relayhq.pages.dev/:path*",
