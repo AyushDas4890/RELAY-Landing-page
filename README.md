@@ -27,5 +27,5 @@ To add a page, add it to `PAGES` in `src/routes.ts` and describe it in `src/meta
 
 `node scripts/brand-images.mjs` redraws the link preview image and the touch icon.
 
-Note: `styles.css`, `apple-shell.css` and `apple-app.css` are copied from the app so the pages look identical;
-they still carry app-only rules that can be pruned later.
+`styles.css` and `apple-app.css` hold the rules the site still shares with the app. The build drops Astryx styles that no
+imported component uses (`dropUnusedAstryxCss` in `vite.config.ts`). Fonts are served from `public/fonts`.

@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (GTM-KDVRDZZX) -->
+    <!-- Stored theme before the first paint, and the Google tag (GTM-KDVRDZZX) once the page is idle -->
     <script src="/boot.js"></script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KDVRDZZX"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Title, description and link preview tags differ per page: build/pages.ts writes them here. -->
@@ -11,12 +10,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#fbf9f4" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Patrick Hand for the notebook lettering. Figtree is the Astryx theme font; linking the exact URL the theme
-         injects lets the browser fetch it with the page instead of after the script runs. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
+    <!-- The @font-face rules are in src/fonts.css -->
+    <link rel="preload" href="/fonts/patrick-hand-latin-v25.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-latin-v9.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>

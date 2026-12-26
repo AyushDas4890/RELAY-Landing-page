@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { FILES, renderPage } from '../build/pages.ts';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -36,10 +36,12 @@ test('no rule catches every path, so an unknown one gets 404.html with status 40
   assert.ok(FILES.some((f) => f.file === '404.html'));
 });
 
-test('only the hashed files in /assets are cached for good', () => {
+test('only files whose names change with their content are cached for good', () => {
   const cached = vercel.headers.filter((h) => h.headers.some((x) => x.key === 'Cache-Control' && /immutable/.test(x.value)));
-  assert.deepEqual(cached.map((h) => h.source), ['/assets/(.*)']);
-  assert.match(cached[0].headers[0].value, /max-age=31536000/);
+  assert.deepEqual(cached.map((h) => h.source).sort(), ['/assets/(.*)', '/fonts/(.*)']);
+  for (const h of cached) assert.match(h.headers[0].value, /max-age=31536000/);
+  // Vite hashes /assets. A font keeps the name it has here, so that has to carry a version.
+  for (const f of readdirSync(new URL('../public/fonts/', import.meta.url))) assert.match(f, /-v\d+\.woff2$|^OFL-.*\.txt$/);
   // Vercel refuses the whole deployment over an entry with any other shape.
   for (const h of vercel.headers) for (const x of h.headers) assert.deepEqual(Object.keys(x), ['key', 'value']);
 });
