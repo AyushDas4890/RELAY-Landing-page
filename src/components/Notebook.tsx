@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@astryxdesign/core/Avatar';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
+import { COLS, after, beside, labelOf, moveCard, type Col } from '../board.ts';
 
 // On touch screens dragging a note would trap the page scroll, so notes stay put and a tap moves them.
 const useTouch = () => useMediaQuery('(pointer: coarse)');
@@ -166,7 +168,7 @@ export function CancelledMeeting({ enter = 0 }: { enter?: number }) {
 }
 
 // Loose pen marks from the decks: an asterisk, a cross and a few burst strokes, drawn in once.
-export function Doodle({ kind, className }: { kind: 'asterisk' | 'cross' | 'burst'; className?: string }) {
+export function Doodle({ kind, className, enter = 1.4 }: { kind: 'asterisk' | 'cross' | 'burst'; className?: string; enter?: number }) {
   const reduce = useReducedMotion();
   const paths = {
     asterisk: ['M20 3 L19 37', 'M4 13 L36 27', 'M6 29 L34 10'],
@@ -177,7 +179,7 @@ export function Doodle({ kind, className }: { kind: 'asterisk' | 'cross' | 'burs
     <svg className={`nb-doodle ${className ?? ''}`} width="40" height="40" viewBox="0 0 40 40" aria-hidden>
       {paths.map((d, i) => (
         <motion.path key={d} d={d} fill="none" stroke="#1b1b1b" strokeWidth="2.4" strokeLinecap="round"
-          initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: reduce ? 0 : 1.4 + i * 0.12, ease: EASE }} />
+          initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25, delay: reduce ? 0 : enter + i * 0.12, ease: EASE }} />
       ))}
     </svg>
   );
@@ -207,12 +209,6 @@ export function MarginNotes({ left, right, split }: { left?: MarginNote; right?:
 
 // ----- The sticky task board: the channel board from the product, made of notes you can move. -----
 
-type Col = 'todo' | 'doing' | 'done';
-const COLS: { id: Col; label: string }[] = [
-  { id: 'todo', label: 'To do' },
-  { id: 'doing', label: 'In progress' },
-  { id: 'done', label: 'Done' },
-];
 type Card = { id: string; title: string; owner: string; tint: NoteTint; col: Col; tilt: number };
 const START: Card[] = [
   { id: 'c1', title: 'Pricing page copy', owner: 'Priya Nair', tint: 'pink', col: 'todo', tilt: -2.5 },
@@ -221,14 +217,15 @@ const START: Card[] = [
   { id: 'c4', title: 'Onboarding checklist', owner: 'Sam Ortiz', tint: 'purple', col: 'doing', tilt: 2.2 },
   { id: 'c5', title: 'Export fix', owner: 'Ken Ito', tint: 'blue', col: 'done', tilt: -1.8 },
 ];
-const ORDER: Col[] = ['todo', 'doing', 'done'];
+// The note that moved last, and whether a key moved it. A moved note remounts in its new column, so it takes focus back.
+type Moved = { id: string; key: boolean } | null;
 
-function BoardNote({ card, focus, onDrop, onStep, onTap }: { card: Card; focus: boolean; onDrop: (id: string, x: number, y: number) => void; onStep: (id: string, dir: -1 | 1) => void; onTap: (id: string) => void }) {
+function BoardNote({ card, moved, onDrop, onStep, onTap }: { card: Card; moved: Moved; onDrop: (id: string, x: number, y: number) => void; onStep: (id: string, dir: -1 | 1) => void; onTap: (id: string, key: boolean) => void }) {
   const reduce = useReducedMotion();
   const touch = useTouch();
   const [dragging, setDragging] = useState(false);
-  // A note moved with the keyboard remounts in its new column; keep focus on it so arrows keep working.
   const self = useRef<HTMLButtonElement>(null);
+  const focus = moved?.id === card.id;
   useEffect(() => { if (focus) self.current?.focus({ preventScroll: true }); }, [focus]);
   const done = card.col === 'done';
   const onKey = (e: KeyboardEvent) => {
@@ -242,8 +239,10 @@ function BoardNote({ card, focus, onDrop, onStep, onTap }: { card: Card; focus: 
       layout={!dragging}
       layoutId={card.id}
       className={`nb-note nb-card nb-${card.tint}${touch ? ' is-touch' : ''}`}
-      onClick={touch ? () => onTap(card.id) : undefined}
-      aria-label={`${card.title}, owned by ${card.owner}, in ${COLS.find((c) => c.id === card.col)!.label}. Use the left and right arrow keys to move it.`}
+      // detail 0 is Enter, Space or a screen reader's own click; a mouse drags instead.
+      onClick={(e) => { if (touch || e.detail === 0) onTap(card.id, e.detail === 0); }}
+      onLayoutAnimationComplete={() => { if (focus && moved.key) self.current?.scrollIntoView({ block: 'nearest' }); }}
+      aria-label={`${card.title}, owned by ${card.owner}, in ${labelOf(card.col)}. Press Enter to move it to ${labelOf(after(card.col))}, or use the left and right arrow keys.`}
       onKeyDown={onKey}
       style={{ rotate: card.tilt, zIndex: dragging ? 10 : 1 }}
       drag={!touch}
@@ -258,7 +257,7 @@ function BoardNote({ card, focus, onDrop, onStep, onTap }: { card: Card; focus: 
       }}
       whileHover={reduce ? undefined : { rotate: card.tilt * 0.3, y: -3 }}
       whileDrag={{ rotate: card.tilt * -0.6, scale: 1.08, boxShadow: '12px 16px 0 rgba(27,27,27,.13)', cursor: 'grabbing' }}
-      transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 38 }}
     >
       <span className="nb-card-title">
         {card.title}
@@ -274,35 +273,33 @@ function BoardNote({ card, focus, onDrop, onStep, onTap }: { card: Card; focus: 
 
 export function StickyBoard() {
   const [cards, setCards] = useState(START);
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const [moved, setMoved] = useState<Moved>(null);
+  const [said, setSaid] = useState('');
   const cols = useRef<Record<Col, HTMLDivElement | null>>({ todo: null, doing: null, done: null });
-  const move = (id: string, col: Col) => setCards((cs) => {
-    const card = cs.find((c) => c.id === id)!;
-    if (card.col === col) return cs;
-    // Moving a note to the end of its new column, with a fresh tilt so it looks stuck on by hand.
-    return [...cs.filter((c) => c.id !== id), { ...card, col, tilt: Math.round((Math.random() * 5 - 2.5) * 10) / 10 }];
-  });
+  const move = (id: string, col: Col, key: boolean) => {
+    // A fresh tilt, so the note looks stuck on by hand.
+    const next = moveCard(cards, id, col, { tilt: Math.round((Math.random() * 5 - 2.5) * 10) / 10 });
+    if (next === cards) return;
+    setCards(next);
+    setMoved({ id, key });
+    setSaid(`${next[next.length - 1].title} moved to ${labelOf(col)}. ${next.filter((c) => c.col === 'done').length} of ${next.length} done.`);
+  };
+  const colOf = (id: string) => cards.find((c) => c.id === id)!.col;
   const onDrop = (id: string, x: number, y: number) => {
-    for (const c of ORDER) {
+    for (const { id: c } of COLS) {
       const r = cols.current[c]?.getBoundingClientRect();
-      if (r && x >= r.left && x <= r.right && y >= r.top - 40 && y <= r.bottom + 40) { move(id, c); return; }
+      if (r && x >= r.left && x <= r.right && y >= r.top - 40 && y <= r.bottom + 40) { move(id, c, false); return; }
     }
   };
-  const onStep = (id: string, dir: -1 | 1) => {
-    const i = ORDER.indexOf(cards.find((c) => c.id === id)!.col) + dir;
-    if (i >= 0 && i < ORDER.length) { setFocusId(id); move(id, ORDER[i]); }
-  };
-  // A tap moves a note one column along; a done note goes back to To do.
-  const onTap = (id: string) => {
-    const i = ORDER.indexOf(cards.find((c) => c.id === id)!.col);
-    move(id, ORDER[(i + 1) % ORDER.length]);
-  };
+  const onStep = (id: string, dir: -1 | 1) => { const to = beside(colOf(id), dir); if (to) move(id, to, true); };
+  const onTap = (id: string, key: boolean) => move(id, after(colOf(id)), key);
   const doneCount = cards.filter((c) => c.col === 'done').length;
   return (
     <div className="nb-board">
       <div className="nb-board-head">
         <span className="nb-board-channel"># product-team board</span>
-        <span className="nb-board-count" aria-live="polite">{doneCount} of {cards.length} done</span>
+        <span className="nb-board-count">{doneCount} of {cards.length} done</span>
+        <VisuallyHidden role="status">{said}</VisuallyHidden>
       </div>
       <LayoutGroup>
         <div className="nb-board-cols">
@@ -312,7 +309,7 @@ export function StickyBoard() {
               <div key={col.id} ref={(el) => { cols.current[col.id] = el; }} className={`nb-col nb-col-${col.id}`}>
                 <div className="nb-col-label">{col.label} <span>{list.length}</span></div>
                 <div className="nb-col-notes">
-                  {list.map((card) => <BoardNote key={card.id} card={card} focus={focusId === card.id} onDrop={(id, x, y) => { setFocusId(null); onDrop(id, x, y); }} onStep={onStep} onTap={onTap} />)}
+                  {list.map((card) => <BoardNote key={card.id} card={card} moved={moved} onDrop={onDrop} onStep={onStep} onTap={onTap} />)}
                   {list.length === 0 && <div className="nb-col-empty">Drop a note here</div>}
                 </div>
               </div>

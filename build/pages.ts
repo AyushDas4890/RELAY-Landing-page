@@ -1,0 +1,117 @@
+// The HTML files the site ships: one per page, each with its own title, description, link preview tags and a
+// plain-text version of the page for readers and crawlers without JavaScript. Pure functions, so node:test can
+// check them (src/pages.test.ts); build/plugin.ts writes the files.
+import { ARTICLES, CATEGORIES, articleBySlug, type Block } from '../src/help.ts';
+import { pageMeta, type PageMeta } from '../src/meta.ts';
+import { PAGES } from '../src/routes.ts';
+
+export const escapeHtml = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+export const slugOf = (path: string): string => /^\/help\/([^/]+)\/*$/.exec(path)?.[1] ?? '';
+export const metaAt = (path: string): PageMeta => pageMeta(path, articleBySlug(slugOf(path)));
+
+// Every page search engines should know about, in sitemap order.
+export const INDEXED: string[] = ['/', ...PAGES.map((p) => p.path), ...ARTICLES.map((a) => `/help/${a.slug}`)];
+
+// Path -> file. vercel.json turns on cleanUrls, so /overview is answered by overview.html.
+export const FILES: { path: string; file: string }[] = [
+  ...INDEXED.map((path) => ({ path, file: path === '/' ? 'index.html' : `${path.slice(1)}.html` })),
+  { path: '/reset', file: 'reset.html' },
+  { path: '/404', file: '404.html' },
+];
+
+// Canonical links and link previews need absolute addresses. SITE_URL names the site; on Vercel the project's
+// production domain stands in for it. '' means neither is known, and the tags that need one are left out.
+export function siteOrigin(env: Record<string, string | undefined>): string {
+  const from = env.SITE_URL?.trim() ? 'SITE_URL' : 'VERCEL_PROJECT_PRODUCTION_URL';
+  const raw = env[from]?.trim();
+  if (!raw) return '';
+  const full = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  const url = URL.canParse(full) ? new URL(full) : null;
+  if (!url || url.pathname !== '/' || url.search || url.hash || url.username) {
+    throw new Error(`${from} must be a site address such as https://example.com, with no path. Got "${raw}".`);
+  }
+  return url.origin;
+}
+
+export function headTags(path: string, origin: string): string {
+  const m = metaAt(path);
+  const meta = (attr: 'name' | 'property', key: string, content: string) => `<meta ${attr}="${key}" content="${escapeHtml(content)}" />`;
+  const tags = [`<title>${escapeHtml(m.title)}</title>`, meta('name', 'description', m.description)];
+  if (!m.canonical) tags.push(meta('name', 'robots', 'noindex'));
+  tags.push(
+    meta('property', 'og:site_name', 'Relay'),
+    meta('property', 'og:type', path.startsWith('/help/') ? 'article' : 'website'),
+    meta('property', 'og:title', m.title),
+    meta('property', 'og:description', m.description),
+  );
+  if (origin && m.canonical) tags.push(`<link rel="canonical" href="${escapeHtml(origin + m.canonical)}" />`, meta('property', 'og:url', origin + m.canonical));
+  if (origin) tags.push(
+    meta('property', 'og:image', `${origin}/og.png`),
+    meta('property', 'og:image:width', '1200'),
+    meta('property', 'og:image:height', '630'),
+    meta('property', 'og:image:alt', 'Relay: team chat, docs and tasks in one place, on squared notebook paper'),
+  );
+  // Title, description and image fall back to the og: tags above.
+  tags.push(meta('name', 'twitter:card', origin ? 'summary_large_image' : 'summary'));
+  return tags.join('\n    ');
+}
+
+// Backticks mark code, as in Help.tsx.
+const inline = (text: string) => text.split('`').map((part, i) => (i % 2 && part ? `<code>${escapeHtml(part)}</code>` : escapeHtml(part))).join('');
+const list = (tag: 'ul' | 'ol', items: string[]) => `<${tag}>${items.map((t) => `<li>${t}</li>`).join('')}</${tag}>`;
+const link = (href: string, label: string) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+const block = (b: Block): string =>
+  'p' in b ? `<p>${inline(b.p)}</p>`
+  : 'h' in b ? `<h2>${escapeHtml(b.h)}</h2>`
+  : 'note' in b ? `<p class="note">${inline(b.note)}</p>`
+  : 'ul' in b ? list('ul', b.ul.map(inline))
+  : list('ol', b.ol.map(inline));
+
+function content(path: string): string {
+  const article = articleBySlug(slugOf(path));
+  if (article) return article.body.map(block).join('');
+  if (path === '/') return `<h2>What is in Relay</h2>${list('ul', PAGES.map((p) => `${link(p.path, p.label)}: ${escapeHtml(p.blurb)}`))}`;
+  if (path === '/help') return CATEGORIES.map((c) => `<h2>${escapeHtml(c.label)}</h2><p>${escapeHtml(c.blurb)}</p>${
+    list('ul', ARTICLES.filter((a) => a.category === c.id).map((a) => link(`/help/${a.slug}`, a.title)))}`).join('');
+  if (path === '/reset') return '<p>Turn on JavaScript, then open the link from your email again.</p>';
+  if (path === '/404') return `<p>The link may be old, or a letter may be missing. ${link('/', 'Go to the home page')} or ${link('/help', 'search the help center')}.</p>`;
+  return '';
+}
+
+// boot.js marks <html> with data-theme before the page paints, so with JavaScript this version is never seen;
+// React then replaces it. The style is scoped to #static and leaves the app alone.
+const STATIC_STYLE = `<style>
+      html[data-theme] #static { display: none; }
+      #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, system-ui, sans-serif; color: #1b1b1b; background: linear-gradient(rgba(64, 120, 190, .13) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(64, 120, 190, .13) 1px, transparent 1px) 0 0 / 24px 24px, #fbf9f4; }
+      #static > * { max-width: 680px; margin-inline: auto; }
+      #static :is(h1, h2) { font-family: 'Patrick Hand', 'Comic Neue', system-ui, sans-serif; font-weight: 400; line-height: 1.15; }
+      #static h1 { font-size: 44px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; }
+      #static nav { display: flex; flex-wrap: wrap; gap: 4px 20px; } #static nav a { padding-block: 8px; }
+      #static a { color: inherit; } #static li { margin-block: 4px; }
+      #static :is(ul, ol) { padding-inline-start: 24px; } #static ul { list-style: disc; } #static ol { list-style: decimal; }
+      #static .note { padding: 16px 20px; background: #fae19e; }
+    </style>`;
+
+export const staticBody = (path: string): string => {
+  const m = metaAt(path);
+  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...PAGES.map((p) => link(p.path, p.label))].join('')}</nav><main><h1>${escapeHtml(m.heading)}</h1><p>${escapeHtml(m.description)}</p>${content(path)}</main></div>`;
+};
+
+// `shell` is the built index.html. Its marker and empty root are where a page's own parts go.
+export const HEAD_MARK = '<!--page-head-->';
+const ROOT = '<div id="root"></div>';
+export function renderPage(shell: string, path: string, origin: string): string {
+  if (shell.split(HEAD_MARK).length !== 2 || shell.split(ROOT).length !== 2) throw new Error(`index.html must contain ${HEAD_MARK} and ${ROOT} once each`);
+  // Replacement functions, because "$&" in the text would mean something in a replacement string.
+  return shell
+    .replace(HEAD_MARK, () => `${headTags(path, origin)}\n    ${STATIC_STYLE}`)
+    .replace(ROOT, () => `<div id="root">${staticBody(path)}</div>`);
+}
+
+export const sitemap = (origin: string): string =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
+    INDEXED.map((p) => `  <url><loc>${escapeHtml(origin + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
+
+export const robots = (origin: string): string => `User-agent: *\nAllow: /\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ''}`;

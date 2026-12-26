@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sitePages } from './build/plugin.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), sitePages()],
   server: { port: 5174 },
   build: {
     rollupOptions: {

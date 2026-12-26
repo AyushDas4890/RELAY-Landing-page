@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { FILES, renderPage } from '../build/pages.ts';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+  cleanUrls?: boolean; trailingSlash?: boolean; rewrites?: unknown[]; routes?: unknown[];
   headers: { source: string; headers: { key: string; value: string }[] }[];
 };
 const everywhere = new Map(vercel.headers.find((h) => h.source === '/(.*)')!.headers.map((h) => [h.key, h.value]));
@@ -12,17 +14,40 @@ const csp = new Map(everywhere.get('Content-Security-Policy')!.split(';').map((d
   return [name, values] as const;
 }));
 
-test('index.html has no inline script, because the policy refuses them', () => {
-  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-    assert.match(attrs, /\bsrc=/);
-    assert.equal(body.trim(), '');
+const refusesInline = (page: string, name: string) => {
+  for (const [, attrs, body] of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    assert.match(attrs, /\bsrc=/, name);
+    assert.equal(body.trim(), '', name);
   }
-  assert.doesNotMatch(html, /\son[a-z]+=["']/i);
+  assert.doesNotMatch(page, /\son[a-z]+=["']/i, name);
+};
+
+test('index.html has no inline script, because the policy refuses them', () => refusesInline(html, 'index.html'));
+
+test('the pages the build makes from it have none either', () => {
+  for (const { path, file } of FILES) refusesInline(renderPage(html, path, 'https://example.com'), file);
+});
+
+test('no rule catches every path, so an unknown one gets 404.html with status 404', () => {
+  assert.equal(vercel.rewrites, undefined);
+  assert.equal(vercel.routes, undefined);
+  assert.equal(vercel.cleanUrls, true);
+  assert.equal(vercel.trailingSlash, false);
+  assert.ok(FILES.some((f) => f.file === '404.html'));
+});
+
+test('only the hashed files in /assets are cached for good', () => {
+  const cached = vercel.headers.filter((h) => h.headers.some((x) => x.key === 'Cache-Control' && /immutable/.test(x.value)));
+  assert.deepEqual(cached.map((h) => h.source), ['/assets/(.*)']);
+  assert.match(cached[0].headers[0].value, /max-age=31536000/);
+  // Vercel refuses the whole deployment over an entry with any other shape.
+  for (const h of vercel.headers) for (const x of h.headers) assert.deepEqual(Object.keys(x), ['key', 'value']);
 });
 
 test('scripts may come only from this site and the Google tag, never inline or from eval', () => {
   assert.deepEqual(csp.get('default-src'), ["'self'"]);
   for (const v of csp.get('script-src')!) assert.ok(v === "'self'" || v.startsWith('https://www.googletagmanager.com/g'), v);
+  assert.ok(csp.get('script-src')!.length <= 3);
   for (const d of ['frame-src', 'object-src', 'base-uri', 'frame-ancestors']) assert.deepEqual(csp.get(d), ["'none'"], d);
 });
 
@@ -35,6 +60,8 @@ test('every script, stylesheet and font host in index.html is allowed by the pol
 test('the other browser protections are on', () => {
   assert.equal(everywhere.get('X-Frame-Options'), 'DENY');
   assert.equal(everywhere.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(everywhere.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+  assert.equal(everywhere.get('Cross-Origin-Opener-Policy'), 'same-origin');
   assert.match(everywhere.get('Permissions-Policy')!, /camera=\(\)/);
   assert.match(everywhere.get('Strict-Transport-Security')!, /max-age=\d{8}/);
 });

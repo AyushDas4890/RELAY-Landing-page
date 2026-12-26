@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, type MouseEvent, type ReactNode } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
 import { AppShell } from '@astryxdesign/core/AppShell';
 import { TopNav, TopNavHeading, TopNavItem, TopNavMenu } from '@astryxdesign/core/TopNav';
@@ -13,50 +13,12 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { themes, defaultThemeSlug } from '../astryx-themes.ts';
 import { LogoMark } from './LogoIntro.tsx';
 import { Icon } from './Icon.tsx';
-import { PAGES, pathOf, routeFrom, type Route } from '../routes.ts';
+import { APP_URL } from '../appUrl.ts';
+import { navigate, useArrival } from '../navigation.ts';
+import { FOOTER, PAGES, pathOf, type Route } from '../routes.ts';
 
 export { PAGES, pathOf, type FeatureRoute, type Route, type WorkspaceRoute } from '../routes.ts';
-
-export function useRoute(): [Route, (r: Route) => void] {
-  const [route, setRoute] = useState<Route>(() => routeFrom(location.pathname));
-  useEffect(() => {
-    const onPop = () => setRoute(routeFrom(location.pathname));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-  const go = (r: Route) => {
-    const path = pathOf(r);
-    if (path !== location.pathname) window.history.pushState(null, '', path + location.search);
-    setRoute(r);
-  };
-  return [route, go];
-}
-
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Scrolls to the element a #hash names, once the page that holds it has rendered. Within a page the
-// scroll glides; arriving on a new page it jumps, so late layout cannot cut a glide short.
-export function scrollToHash(hash = location.hash, glide = false) {
-  const id = hash.replace(/^#/, '');
-  if (!id) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    document.getElementById(id)?.scrollIntoView({ behavior: glide && !reduceMotion() ? 'smooth' : 'auto', block: 'start' });
-  }));
-}
-
-// Client-side navigation for any internal path. Every listener (App, Landing, the help center) follows
-// popstate, and a popstate without the sign-in marker also closes the sign-in view.
-export function navigate(href: string) {
-  const url = new URL(href, location.href);
-  if (url.pathname === location.pathname && url.hash) {
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-    scrollToHash(url.hash, true);
-    return;
-  }
-  // The page that mounts scrolls to the hash itself (scrollToHash in its first effect).
-  window.history.pushState(null, '', url.pathname + url.search + url.hash);
-  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
-}
+export { scrollToHash } from '../navigation.ts';
 
 // Plain clicks on internal links route without a reload; modifier clicks still open new tabs.
 // Catching them on the frame covers Astryx links, nav items and the mobile drawer alike.
@@ -67,6 +29,8 @@ function interceptLinks(e: MouseEvent<HTMLElement>) {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   e.preventDefault();
+  // The skip link (AppShell's) moves focus itself; there is no address to go to.
+  if (a.dataset.testid === 'skip-to-content') return;
   navigate(url.pathname + url.search + url.hash);
 }
 
@@ -80,7 +44,6 @@ export function RouteLink({ to, go, className, children }: { to: Route; go: (r: 
   return <a href={pathOf(to)} className={className} onClick={onClick}>{children}</a>;
 }
 
-const HOME_TITLE = 'Relay: team chat, docs and tasks in one place';
 const FEATURES = PAGES.filter((p) => p.route !== 'help');
 
 // The public nav: brand left, product links centred, Log in and Open Relay right. Below the md
@@ -93,9 +56,12 @@ export function SiteNav({ route, onGetStarted, signedIn }: { route: Route; onGet
       heading={<TopNavHeading logo={<LogoMark size={22} />} heading="Relay" headingHref="/" />}
       centerContent={
         <>
-          <TopNavMenu label="Product" items={FEATURES.map((p) => ({ title: p.label, description: p.blurb, href: p.path, icon: <Icon n={p.icon} size={18} /> }))} />
+          <TopNavMenu label="Product" className={FEATURES.some((p) => p.route === route) ? 'site-nav-here' : undefined}
+            items={FEATURES.map((p) => ({ title: p.label, description: p.route === route ? `You are here. ${p.blurb}` : p.blurb, href: p.path, icon: <span className={p.route === route ? 'site-nav-icon is-here' : 'site-nav-icon'}><Icon n={p.icon} size={18} /></span> }))} />
           <TopNavItem label="For teams" href="/#teams" />
           <TopNavItem label="Help" href="/help" isSelected={route === 'help'} />
+          {/* On a phone the bar has room for one button, so Log in moves into the drawer. */}
+          {narrow && !signedIn && <TopNavItem label="Log in" href={APP_URL} />}
         </>
       }
       endContent={onGetStarted && (
@@ -108,18 +74,11 @@ export function SiteNav({ route, onGetStarted, signedIn }: { route: Route; onGet
   );
 }
 
-const FOOTER: { title: string; links: [string, string][] }[] = [
-  { title: 'Product', links: FEATURES.map((p) => [p.label, p.path]) },
-  { title: 'Resources', links: [['Help center', '/help'], ['Getting started', '/help/sign-in'], ['Search tips', '/help/search'], ['Troubleshooting', '/help/slow-start']] },
-  { title: 'Company', links: [['About Relay', '/overview'], ['Team setups', '/#teams'], ['Help center', '/help']] },
-  { title: 'Legal', links: [['What admins can see', '/help/what-admins-see'], ['Data retention', '/help/retention-export'], ['Delete your account', '/help/delete-account']] },
-];
-
 export function SiteFooter() {
   return (
-    <VStack as="footer" hAlign="center" paddingBlock={10} paddingInline={4} style={{ background: 'var(--color-background-muted)' }}>
+    <VStack as="footer" role="contentinfo" hAlign="center" paddingBlock={10} paddingInline={4} style={{ background: 'var(--color-background-muted)' }}>
       <VStack gap={6} width="100%" maxWidth={1080}>
-        <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={6}>
+        <Grid columns={{ minWidth: 150, repeat: 'fit' }} gap={6} role="navigation" aria-label="Footer" className="site-footer-links">
           {FOOTER.map((col) => (
             <VStack key={col.title} gap={2} hAlign="start">
               <Text type="label" weight="semibold">{col.title}</Text>
@@ -129,8 +88,14 @@ export function SiteFooter() {
         </Grid>
         <Divider />
         <HStack gap={4} wrap="wrap" vAlign="center" justify="between">
-          <HStack gap={2} vAlign="center"><LogoMark size={18} /><Text type="supporting">Relay. Chat, docs and tasks for your team.</Text></HStack>
-          <Text type="supporting">Powered by Flo Studios</Text>
+          <VStack gap={1}>
+            <HStack gap={2} vAlign="center"><LogoMark size={22} /><Text weight="semibold">Relay</Text></HStack>
+            <Text type="supporting">Chat, docs and tasks for your team. Powered by Flo Studios.</Text>
+          </VStack>
+          <HStack gap={2} vAlign="center">
+            <Button label="Log in" variant="ghost" size="lg" href={APP_URL} />
+            <Button label="Get started" variant="secondary" size="lg" href={APP_URL} />
+          </HStack>
         </HStack>
       </VStack>
     </VStack>
@@ -149,13 +114,10 @@ export function SiteSection({ id, gap = 6, paddingBlockStart = 10, paddingBlockE
 }
 
 // The frame every public page shares: always light (whatever the app theme is), the nav on top,
-// the page in AppShell's scrolling main, and the footer under it.
-export function SiteFrame({ route, onGetStarted, signedIn, footer = true, children }: { route: Route; onGetStarted?: () => void; signedIn?: boolean; footer?: boolean; children: ReactNode }) {
-  // The tab title names the page. The help center sets its own per article after this runs.
-  useEffect(() => {
-    const page = PAGES.find((p) => p.route === route);
-    document.title = page && route !== 'help' ? `${page.label}: ${page.blurb} · Relay` : HOME_TITLE;
-  }, [route]);
+// the page in AppShell's scrolling main, and the footer under it. `busy` marks a frame that only holds the
+// place while the page's script loads.
+export function SiteFrame({ route, onGetStarted, signedIn, footer = true, busy = false, children }: { route: Route; onGetStarted?: () => void; signedIn?: boolean; footer?: boolean; busy?: boolean; children: ReactNode }) {
+  useArrival(busy);
   // The nav gains a hairline and a soft shadow once the page scrolls under it (class on .site).
   useEffect(() => {
     const page = document.querySelector<HTMLElement>('.site-page');

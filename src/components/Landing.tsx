@@ -10,21 +10,24 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { Icon, type IconName } from './Icon.tsx';
 import { BoardDemo, HeroDemo, MyTasksDemo, PageDemo, PipelineDemo, ReminderDemo, ThreadDemo } from './HomeDemos.tsx';
 import { Mascot } from './SiteShots.tsx';
-import { SiteFrame, SiteSection, scrollToHash, useRoute, type Route } from './Site.tsx';
+import { SiteFrame, SiteSection, scrollToHash, type Route } from './Site.tsx';
 
 // Feature pages (with their GSAP films) and the help center load only when someone opens them, so the
 // home page ships less script.
 const FeaturePage = lazy(() => import('./Features.tsx').then((m) => ({ default: m.FeaturePage })));
 const WorkspacePage = lazy(() => import('./Workspace.tsx').then((m) => ({ default: m.WorkspacePage })));
-const HelpPage = lazy(() => import('./Help.tsx').then((m) => ({ default: m.HelpPage })));
+const HelpRoute = lazy(() => import('./HelpRoute.tsx').then((m) => ({ default: m.HelpRoute })));
+const NotFound = lazy(() => import('./NotFound.tsx').then((m) => ({ default: m.NotFound })));
 
 // While a page's script loads, the nav is already in place over empty paper.
 const PageLoading = ({ route, onGetStarted }: { route: Route; onGetStarted: () => void }) => (
-  <SiteFrame route={route} onGetStarted={onGetStarted} footer={false}><div style={{ minHeight: '100vh' }} aria-busy="true" /></SiteFrame>
+  <SiteFrame route={route} onGetStarted={onGetStarted} footer={false} busy><div style={{ minHeight: '100vh' }} aria-busy="true" /></SiteFrame>
 );
 import { CancelledMeeting, DashedArrow, Doodle, HeroChecklist, StickyBoard, StickyNote, Underline, type NoteTint } from './Notebook.tsx';
 import { PinnedSheet } from './PinnedSheet.tsx';
 import { APP_URL } from '../appUrl.ts';
+import { pageMeta } from '../meta.ts';
+import { usePageMeta, useRoute } from '../navigation.ts';
 import { GridInk } from '../threeui/gridInk.ts';
 
 interface Props {
@@ -33,15 +36,22 @@ interface Props {
 
 // The public site: the home page here, and one page per feature in the nav.
 export function Landing({ onGetStarted }: Props) {
-  const [route, go] = useRoute();
+  const { route, path, go } = useRoute();
+  // Help pages are named after their article, which only their own script knows (HelpRoute.tsx).
+  usePageMeta(route === 'help' ? null : pageMeta(path));
   // A reset link pointed at this site belongs to the app: send it there, token and all.
-  useEffect(() => { if (route === 'reset') window.location.replace(new URL('/reset' + location.search, APP_URL).href); }, [route]);
+  useEffect(() => { if (route === 'reset') window.location.replace(new URL('/reset' + location.search + location.hash, APP_URL).href); }, [route]);
   if (route === 'reset') return null;
+  if (route === 'home') return <Home key="home" onGetStarted={onGetStarted} />;
   // Keyed by route so each page mounts fresh, at the top.
-  if (route === 'help') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><HelpPage key="help" go={go} onGetStarted={onGetStarted} signedIn={false} /></Suspense>;
-  if (route === 'docs' || route === 'projects') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><WorkspacePage key={route} page={route} go={go} onGetStarted={onGetStarted} /></Suspense>;
-  if (route !== 'home') return <Suspense fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}><FeaturePage key={route} page={route} go={go} onGetStarted={onGetStarted} /></Suspense>;
-  return <Home key="home" onGetStarted={onGetStarted} />;
+  return (
+    <Suspense key={route} fallback={<PageLoading route={route} onGetStarted={onGetStarted} />}>
+      {route === 'help' ? <HelpRoute path={path} go={go} onGetStarted={onGetStarted} />
+        : route === 'notfound' ? <NotFound onGetStarted={onGetStarted} />
+        : route === 'docs' || route === 'projects' ? <WorkspacePage key={route} page={route} go={go} onGetStarted={onGetStarted} />
+        : <FeaturePage key={route} page={route} go={go} onGetStarted={onGetStarted} />}
+    </Suspense>
+  );
 }
 
 // The home page tells one story in four screens: what Relay is (a team management app), what it does
@@ -52,13 +62,14 @@ type Tint = 'purple' | 'green' | 'yellow' | 'blue';
 
 // Every claim maps to something shipped: threads, lists (the channel task board), reminders and
 // scheduled workflows (Relay Bot), canvases and pages, pipelines, and My tasks.
-const PROOF: { when: string; tint: Tint; title: string; text: string; demo: ReactNode }[] = [
-  { when: '9:02 AM', tint: 'purple', title: 'Standup runs itself in a thread.', text: 'A weekday workflow posts the standup question. Everyone answers in its thread, so the channel stays readable.', demo: <ThreadDemo /> },
-  { when: '9:30 AM', tint: 'green', title: 'Every task has an owner.', text: 'Each channel has a task board. Cards show who owns them and move across as work does.', demo: <BoardDemo /> },
-  { when: '11:00 AM', tint: 'yellow', title: 'Follow-ups do not slip.', text: 'Type /remind and Relay Bot nudges you on time. It also recaps channels and answers from your messages.', demo: <ReminderDemo /> },
-  { when: '2:00 PM', tint: 'blue', title: 'Decisions stay on the page.', text: 'Write the plan in a page and track owners in a table beside it. Everyone sees the same version.', demo: <PageDemo /> },
-  { when: '3:30 PM', tint: 'purple', title: 'Work changes hands cleanly.', text: 'A pipeline is a line of teams. Design ticks its checklist and hands the item off; Development sees it under Your turn and accepts it, or sends it back with a reason.', demo: <PipelineDemo /> },
-  { when: '5:00 PM', tint: 'green', title: 'Everything you owe, in one list.', text: 'My tasks gathers what is assigned to you from channels, pipelines, decisions and databases, grouped by when it is due.', demo: <MyTasksDemo /> },
+// `half` chapters share a row on a wide screen, the later one hung a little lower.
+const PROOF: { when: string; tint: Tint; title: string; text: string; demo: ReactNode; half?: true }[] = [
+  { when: '9:00 AM', tint: 'purple', title: 'Standup runs itself in a thread', text: 'A weekday workflow posts the standup question. Everyone answers in its thread, so the channel stays readable.', demo: <ThreadDemo /> },
+  { when: '9:30 AM', tint: 'green', title: 'Every task has an owner', text: 'Each channel has a task board. Cards show who owns them and move across as work does.', demo: <BoardDemo />, half: true },
+  { when: '11:00 AM', tint: 'yellow', title: 'Follow-ups do not slip', text: 'Type /remind and Relay Bot nudges you on time. It also recaps channels and answers from your messages.', demo: <ReminderDemo />, half: true },
+  { when: '2:00 PM', tint: 'blue', title: 'Decisions stay on the page', text: 'Write the plan in a page and track owners in a table beside it. Everyone sees the same version.', demo: <PageDemo /> },
+  { when: '3:30 PM', tint: 'purple', title: 'Work changes hands cleanly', text: 'A pipeline is a line of teams. Design ticks its checklist and hands the item off; Development sees it under Your turn and accepts it, or sends it back with a reason.', demo: <PipelineDemo />, half: true },
+  { when: '5:00 PM', tint: 'green', title: 'Everything you owe, in one list', text: 'My tasks gathers what is assigned to you from channels, pipelines, decisions and databases, grouped by when it is due.', demo: <MyTasksDemo />, half: true },
 ];
 
 // How a team can set Relay up. Channels, lists, canvases, user groups, reminders and workflows (keyword,
@@ -67,10 +78,10 @@ const TEAMS: { team: string; tint: Tint; rows: { icon: IconName; label: string; 
   { team: 'Engineering', tint: 'purple', rows: [
     { icon: 'message', label: 'Channel', text: '#eng-standup, one thread a day. Everyone adds three lines.' },
     { icon: 'checkSquare', label: 'Board', text: 'To do, In progress, Done. Every card has an owner.' },
-    { icon: 'zap', label: 'Relay Bot', text: 'A weekday workflow posts the standup prompt at 9:30.' } ] },
+    { icon: 'zap', label: 'Relay Bot', text: 'A weekday workflow posts the standup prompt at 9:00.' } ] },
   { team: 'Design', tint: 'green', rows: [
     { icon: 'message', label: 'Channel', text: '#design-crit for feedback, with replies in threads.' },
-    { icon: 'file', label: 'Page', text: 'A canvas holds the decision log beside the chat.' },
+    { icon: 'file', label: 'Canvas', text: 'A canvas holds the decision log beside the chat.' },
     { icon: 'send', label: 'Pipeline', text: 'Design → Development → QA. Each team accepts the work, or sends it back with a reason.' } ] },
   { team: 'People', tint: 'yellow', rows: [
     { icon: 'message', label: 'Channel', text: '#onboarding for every new starter.' },
@@ -90,13 +101,16 @@ const STEP_NOTES: { tint: NoteTint; tilt: number; fixing: 'pin' | 'tape' | 'clip
 ];
 
 const STEPS: [string, string][] = [
-  ['Create the workspace', 'Sign in with email or GitHub.'],
+  ['Create the workspace', 'Sign in with email and password, or with Google, GitHub or Microsoft.'],
   ['Share the invite link', 'People join with one link.'],
   ['Say hello in #general', 'Channels, a handbook and Relay Bot are ready.'],
 ];
 
 function Home({ onGetStarted }: Props) {
   const wide = useMediaQuery('(min-width: 860px)');
+  // Wide enough for two chapters side by side (see .site-timeline in notebook.css).
+  const pairs = useMediaQuery('(min-width: 1100px)');
+  const pad = wide ? 10 : 6;
   const touch = useMediaQuery('(pointer: coarse)');
   const [team, setTeam] = useState(0);
   useEffect(() => { scrollToHash(); }, []);
@@ -112,7 +126,8 @@ function Home({ onGetStarted }: Props) {
     };
     on();
     sc.addEventListener('scroll', on, { passive: true });
-    return () => sc.removeEventListener('scroll', on);
+    window.addEventListener('resize', on);
+    return () => { sc.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
   }, []);
   return (
     <SiteFrame route="home" onGetStarted={onGetStarted}>
@@ -147,17 +162,17 @@ function Home({ onGetStarted }: Props) {
         </SiteSection>
       </VStack>
 
-      <SiteSection id="proof" gap={8} paddingBlockStart={10} paddingBlockEnd={10}>
+      <SiteSection id="proof" gap={8} paddingBlockStart={pad} paddingBlockEnd={pad}>
         <VStack gap={2} hAlign="center">
           <Text type="supporting" justify="center">One ordinary Monday</Text>
           <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">How a team runs on Relay</Heading>
         </VStack>
         <div className="site-timeline" ref={rail}>
           <div className="site-rail" aria-hidden><i /></div>
-          {PROOF.map((p, k) => (
-            <div key={p.title} className={`site-chapter tint-${p.tint}`}>
-              <Grid columns={wide ? 2 : 1} gap={wide ? 10 : 6} align="center">
-                <VStack gap={3} hAlign="start" className={wide && k % 2 ? 'site-order-2' : undefined}>
+          {PROOF.map((p, k) => { const cols = wide && !(pairs && p.half) ? 2 : 1; return (
+            <div key={p.title} className={`site-chapter tint-${p.tint}${p.half ? ' is-half' : ''}`}>
+              <Grid columns={cols} gap={cols === 2 ? 10 : 5} align="center">
+                <VStack gap={2} hAlign="start" className={cols === 2 && k % 2 ? 'site-order-2' : undefined}>
                   <span className="site-time-chip">{p.when}</span>
                   <Heading level={3} type="display-3" weight="semibold">{p.title}</Heading>
                   <Text color="secondary">{p.text}</Text>
@@ -165,43 +180,47 @@ function Home({ onGetStarted }: Props) {
                 {p.demo}
               </Grid>
             </div>
-          ))}
+          ); })}
         </div>
       </SiteSection>
 
-      <SiteSection id="teams" gap={6} paddingBlockStart={10} paddingBlockEnd={10}>
+      <SiteSection id="teams" gap={6} paddingBlockStart={pad} paddingBlockEnd={pad}>
         <VStack gap={2} hAlign="center">
           <Text type="supporting" justify="center">Set it up for your team</Text>
-          <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Pick your team. Here is the setup.</Heading>
+          <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Pick your team, see the setup</Heading>
         </VStack>
-        <HStack gap={2} wrap="wrap" justify="center" role="group" aria-label="Pick a team">
+        <HStack gap={wide ? 2 : 1} wrap="wrap" justify="center" role="group" aria-label="Pick a team">
           {TEAMS.map((t, k) => (
             <Button key={t.team} label={t.team} size="md" variant={k === team ? 'primary' : 'secondary'} aria-pressed={k === team} onClick={() => setTeam(k)} />
           ))}
         </HStack>
-        <div key={TEAMS[team].team} className={`site-chapter site-recipe tint-${TEAMS[team].tint}`}>
-          <Grid columns={wide ? 3 : 1} gap={wide ? 8 : 5}>
-            {TEAMS[team].rows.map((r, k) => (
-              <VStack key={r.label} gap={2} hAlign="start" className="home-step is-on" style={{ '--at': k } as React.CSSProperties}>
-                <span className="site-time-chip"><Icon n={r.icon} size={14} /> {r.label}</span>
-                <Text>{r.text}</Text>
-              </VStack>
-            ))}
-          </Grid>
+        {/* Every team's page is laid out, one on top of the other, so the notebook is as tall as the longest and picking
+            a team never moves what is below it. */}
+        <div className={`site-chapter site-recipe tint-${TEAMS[team].tint}`}>
+          {TEAMS.map((t, k) => (
+            <div key={t.team} className={`site-recipe-page${k === team ? ' is-open' : ''}`}>
+              {t.rows.map((r) => (
+                <div key={r.label}>
+                  <span className="site-time-chip"><Icon n={r.icon} size={16} />{r.label}</span>
+                  <Text as="p">{r.text}</Text>
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </SiteSection>
 
-      <SiteSection id="board" gap={6} paddingBlockStart={10} paddingBlockEnd={10}>
+      <SiteSection id="board" gap={6} paddingBlockStart={pad} paddingBlockEnd={pad}>
         <VStack gap={2} hAlign="center">
           <Text type="supporting" justify="center">Try the board</Text>
-          <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Move a note. The whole channel sees it</Heading>
+          <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Move a note and the whole channel sees it</Heading>
           <Underline />
         </VStack>
         <Text type="supporting" justify="center" color="secondary">{touch ? 'Tap a note to move it to the next column' : 'Drag a note to another column, or focus one and use the arrow keys'}</Text>
         <StickyBoard />
       </SiteSection>
 
-      <SiteSection id="meeting" gap={6} paddingBlockStart={10} paddingBlockEnd={10}>
+      <SiteSection id="meeting" gap={6} paddingBlockStart={pad} paddingBlockEnd={pad}>
         <VStack gap={2} hAlign="center">
           <Text type="supporting" justify="center">One thing left on the wall</Text>
           <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Take the Monday meeting down</Heading>
@@ -209,23 +228,29 @@ function Home({ onGetStarted }: Props) {
         <PinnedSheet />
       </SiteSection>
 
-      <SiteSection paddingBlockStart={10} paddingBlockEnd={10} gap={8}>
-        <VStack gap={3} hAlign="center">
+      <SiteSection id="start" paddingBlockStart={10} paddingBlockEnd={10} gap={wide ? 10 : 8}>
+        <VStack gap={2} hAlign="center">
           <Text type="supporting" justify="center">Your turn</Text>
           <Heading level={2} type="display-3" weight="semibold" justify="center" textWrap="balance">Your Monday starts in three steps</Heading>
         </VStack>
         <div className="nb-steps">
           {STEPS.map(([title, text], k) => (
-            <StickyNote key={title} {...STEP_NOTES[k]} lined={k === 2} className="nb-step">
+            <StickyNote key={title} {...STEP_NOTES[k]} className="nb-step">
               <span className="nb-step-num">{k + 1}</span>
               <span className="nb-step-title">{title}</span>
               <span className="nb-step-text">{text}</span>
             </StickyNote>
-          ))}        </div>
-        <VStack hAlign="center" gap={4}>
+          ))}
+        </div>
+        {/* Relay Bot looks over the top of the last card; the arrow comes down from step three. */}
+        <div className="nb-close">
           <Mascot say="See you in #general" />
-          <Button label="Get started" variant="primary" size="lg" onClick={onGetStarted} />
-        </VStack>
+          <DashedArrow flip className="nb-close-arrow" />
+          <div className="nb-close-card">
+            <Button label="Get started" variant="primary" size="lg" onClick={onGetStarted} />
+            <Text type="supporting" justify="center">Create a workspace, or join one with an invite</Text>
+          </div>
+        </div>
       </SiteSection>
     </SiteFrame>
   );

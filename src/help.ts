@@ -87,11 +87,12 @@ export const ARTICLES: Article[] = [
     slug: 'direct-messages',
     title: 'Direct messages',
     category: 'messaging',
-    summary: 'Talk privately with one person.',
-    keywords: 'dm private chat connect connection request',
+    summary: 'Talk privately with one person, or a small group.',
+    keywords: 'dm private chat connect connection request group',
     body: [
       { p: 'Pick a name under Direct messages, or choose a person in People, to open a conversation. Only the two of you can see it in Relay.' },
       { p: 'You can message someone once you are connected: send a request from Connections, and the conversation opens when they accept. Relay Bot is always available.' },
+      { p: 'To talk to more than one person, choose New group in Messages and pick two to seven of your connections. Only the people in it can read it.' },
       { p: 'Your role must allow direct messages, and if an information barrier separates you from someone, Relay does not let you message or huddle with them. If someone has left the workspace you can still read the old conversation but cannot send to them.' },
       { note: 'Workspace admins can export the workspace’s chat data, which includes direct messages. See What admins can see.' },
     ],
@@ -115,8 +116,7 @@ export const ARTICLES: Article[] = [
     body: [
       { h: 'Formatting' },
       { ul: [
-        'Start a group conversation with two to seven of your connections from New group in Messages. Only the people in it can read it.',
-        '`**bold**`, `_italic_`, `~~strikethrough~~` and `` `code` ``.',
+        '`**bold**`, `_italic_` and `~~strikethrough~~`. Put a backtick on each side of a word to show it as `code`.',
         'Three backticks open a code block. A line that starts with `>` is a quote.',
         'Type @ and pick a person, or a user group, to mention them.',
       ] },
@@ -415,7 +415,7 @@ export const ARTICLES: Article[] = [
     summary: 'Find messages, channels and people from anywhere.',
     keywords: 'find ctrl k command k palette question answer',
     body: [
-      { p: 'Press Ctrl+K (Cmd+K on a Mac), or click the bar at the top. Type to find channels and messages. Results include people, channels, pages, files and messages. End your query with a question mark to get a short answer drawn from the messages loaded in your browser.' },
+      { p: 'Press Ctrl+K (Cmd+K on a Mac), or click the bar at the top. Type to find people, channels, pages, files and messages. End your query with a question mark to get a short answer drawn from the messages loaded in your browser.' },
       { note: 'Message search covers the whole history of every channel you can see, not only what is on screen.' },
     ],
   },
@@ -439,7 +439,7 @@ export const ARTICLES: Article[] = [
     title: 'Notification levels and Do Not Disturb',
     category: 'notify',
     summary: 'Choose what is worth a ping. Your choices follow you to every device.',
-    keywords: 'mute dnd pause snooze alerts desktop unread',
+    keywords: 'mute channel dnd pause snooze alerts desktop unread',
     body: [
       { h: 'Per channel' },
       { ul: [
@@ -479,7 +479,7 @@ export const ARTICLES: Article[] = [
     keywords: 'phone mobile sync tablet browser',
     body: [
       { p: 'Sign in with the same account anywhere. Your channels, saved items, sidebar sections, stars, reminders, unread position, channel notification levels and Do Not Disturb come with you.' },
-      { p: 'Things that belong to the screen stay on that device: theme, accent colour and background.' },
+      { p: 'Things that belong to the screen stay on that device: theme, accent color and background.' },
       { p: 'You can also install Relay as an app. In Chrome or Edge, use the install button in the address bar. On a phone, choose Add to Home Screen from the browser menu.' },
     ],
   },
@@ -592,7 +592,7 @@ export const ARTICLES: Article[] = [
       { h: 'What it does not do' },
       { ul: [
         'It affects one workspace. To leave others, delete in each.',
-        'It does not delete your Google or GitHub account.',
+        'It does not delete your Google, GitHub or Microsoft account.',
         'Mentions of your name inside other people\'s messages are not rewritten.',
         'It is refused while you are under legal hold, or if you are the only owner.',
       ] },
@@ -664,23 +664,133 @@ export const articleBySlug = (slug: string): Article | undefined => ARTICLES.fin
 // Text of one block, for searching.
 const blockText = (b: Block): string => ('p' in b ? b.p : 'h' in b ? b.h : 'note' in b ? b.note : 'ul' in b ? b.ul.join(' ') : b.ol.join(' '));
 
-// Words in the title count most, then the summary and keywords, then the body. Every word typed has
-// to appear somewhere in the article, so adding words narrows the results.
-export function searchArticles(query: string, articles: Article[] = ARTICLES): Article[] {
-  const words = query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
-  if (words.length === 0) return [];
-  const scored: { a: Article; score: number; i: number }[] = [];
-  articles.forEach((a, i) => {
-    const title = a.title.toLowerCase();
-    const near = `${a.summary} ${a.keywords ?? ''}`.toLowerCase();
-    const body = a.body.map(blockText).join(' ').toLowerCase();
-    let score = 0;
-    for (const w of words) {
-      const s = (title.includes(w) ? 6 : 0) + (near.includes(w) ? 3 : 0) + (body.includes(w) ? 1 : 0);
-      if (s === 0) return;
-      score += s;
+// The articles before and after this one in its category, in the order the help center lists them.
+export function neighbours(a: Article): { prev?: Article; next?: Article } {
+  const list = ARTICLES.filter((x) => x.category === a.category);
+  const i = list.indexOf(a);
+  return { prev: list[i - 1], next: list[i + 1] };
+}
+
+// The headings of an article with the id each one gets on the page, so a link can point at it.
+export const headingId = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const headingsOf = (a: Article): { id: string; text: string }[] => a.body.flatMap((b) => ('h' in b ? [{ id: headingId(b.h), text: b.h }] : []));
+
+// ---------- Search ----------
+
+export interface SearchHit {
+  article: Article;
+  // The line to show under the title: the summary, or the sentence that matched when the title and summary did not.
+  excerpt: string;
+  // The words as they are spelled in the articles, for marking. A typo is listed as the word it was read as.
+  words: string[];
+}
+
+const tokens = (text: string): string[] => text.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+// Small words in a typed question ("how do I leave a workspace") that say nothing about the subject.
+const SMALL = new Set('an and are at be by can do does for from get how in is it me my of on or the to we what when where which who why with you your'.split(' '));
+
+// The words that count in a query. A query of only small words ("who can") is searched as typed.
+export function queryWords(query: string): string[] {
+  const all = [...new Set(tokens(query))].filter((w) => w.length > 1);
+  const telling = all.filter((w) => !SMALL.has(w));
+  return telling.length ? telling : all;
+}
+
+// How many edits turn one word into the other, where swapping two neighbouring letters is one edit. Stops past `max`.
+export function editDistance(a: string, b: string, max = 2): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let before: number[] = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1] ? 0 : 1;
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + same);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
     }
-    scored.push({ a, score, i });
+    before = row; row = next;
+  }
+  return row[b.length];
+}
+
+const WEIGHT = { title: 12, keys: 8, summary: 5, body: 2 };
+type Field = keyof typeof WEIGHT;
+type Indexed = { a: Article; fields: Record<Field, string[]> };
+const cache = new WeakMap<Article, Indexed>();
+function indexOf(a: Article): Indexed {
+  let x = cache.get(a);
+  if (!x) cache.set(a, x = { a, fields: { title: tokens(a.title), keys: tokens(a.keywords ?? ''), summary: tokens(a.summary), body: tokens(a.body.map(blockText).join(' ')) } });
+  return x;
+}
+
+// How well a word typed fits a word in an article: the word itself, the start of it (still typing), or inside it.
+const fit = (typed: string, word: string): number => (word === typed ? 1 : word.startsWith(typed) ? 0.7 : typed.length > 3 && word.includes(typed) ? 0.4 : 0);
+
+// The words a typo most likely meant: the closest ones the articles use. One slip in a short word, two in a long one,
+// and never in the first letter, which people rarely miss.
+function corrections(typed: string, index: Indexed[]): string[] {
+  const max = typed.length < 4 ? 0 : typed.length < 8 ? 1 : 2;
+  if (!max) return [];
+  let best = max, found = new Set<string>();
+  for (const { fields } of index) for (const w of Object.values(fields).flat()) {
+    if (w[0] !== typed[0] || w.length < 4) continue;
+    // The start of a longer word counts too, so results do not vanish halfway through typing it.
+    const d = Math.min(editDistance(typed, w, best), typed.length > 5 && w.length > typed.length ? editDistance(typed, w.slice(0, typed.length), best) : best + 1);
+    if (d < best) { best = d; found = new Set([w]); } else if (d === best) found.add(w);
+  }
+  return [...found];
+}
+
+function search(query: string, articles: Article[], every: boolean): SearchHit[] {
+  const index = articles.map(indexOf);
+  const typed = queryWords(query);
+  const known = (w: string) => index.some(({ fields }) => Object.values(fields).some((ws) => ws.some((x) => fit(w, x) >= 0.7)));
+  // Each word typed is looked for as it is. One that no article uses, or starts a word with, is read as a typo first
+  // ("sing in"), and only then looked for inside longer words.
+  const terms = typed.map((w) => {
+    const meant = known(w) ? [] : corrections(w, index);
+    return meant.length ? { any: meant, worth: 0.6, least: 0.7 } : { any: [w], worth: 1, least: 0 };
   });
-  return scored.sort((x, y) => y.score - x.score || x.i - y.i).map((s) => s.a);
+  const phrase = tokens(query).join(' ');
+  const hits: { hit: SearchHit; score: number; i: number }[] = [];
+  index.forEach(({ a, fields }, i) => {
+    let score = 0, matched = 0;
+    for (const t of terms) {
+      let word = 0;
+      for (const f of Object.keys(WEIGHT) as Field[]) word += WEIGHT[f] * Math.max(0, ...fields[f].map((x) => Math.max(0, ...t.any.map((w) => fit(w, x)).filter((n) => n >= t.least))));
+      if (word > 0) matched += 1;
+      score += word * t.worth;
+    }
+    if (!matched || (every && matched < terms.length)) return;
+    if (typed.length > 1 && fields.title.join(' ').includes(phrase)) score += WEIGHT.title;
+    const words = [...new Set(terms.flatMap((t) => t.any))];
+    hits.push({ hit: { article: a, excerpt: excerptOf(a, words), words }, score: every ? score : score + matched * 100, i });
+  });
+  return hits.sort((x, y) => y.score - x.score || x.i - y.i).map((h) => h.hit);
+}
+
+function excerptOf(a: Article, words: string[]): string {
+  const count = (text: string) => { const ws = tokens(text); return words.filter((w) => ws.some((x) => fit(w, x) > 0)).length; };
+  if (count(`${a.title} ${a.summary}`) > 0) return a.summary;
+  let best = a.summary, most = 0;
+  const lines = a.body.flatMap((b) => ('ul' in b ? b.ul : 'ol' in b ? b.ol : [blockText(b)]));
+  for (const line of lines.flatMap((l) => l.split(/(?<=[.?!])\s+/))) { const n = count(line); if (n > most) { best = line; most = n; } }
+  return best.replace(/`/g, '');
+}
+
+// Words in the title count most, then the keywords and summary, then the body. Every word that counts has to appear
+// somewhere in the article, so adding words narrows the results.
+export const findArticles = (query: string, articles: Article[] = ARTICLES): SearchHit[] => search(query, articles, true);
+export const searchArticles = (query: string, articles: Article[] = ARTICLES): Article[] => findArticles(query, articles).map((h) => h.article);
+
+// For a query nothing matches in full: the articles that match most of it.
+export const closestArticles = (query: string, limit = 3): SearchHit[] => search(query, ARTICLES, false).slice(0, limit);
+
+// Cuts a text into pieces, with the matched words flagged so they can be marked. The start of a word is enough;
+// a match inside a word marks just that part.
+export function markWords(text: string, words: string[]): { text: string; hit: boolean }[] {
+  const pick = [...words].sort((a, b) => b.length - a.length);
+  if (!pick.length) return [{ text, hit: false }];
+  // Words are only letters and digits (tokens), so they are safe inside a pattern.
+  const re = new RegExp(`(\\b(?:${pick.join('|')})|${pick.filter((w) => w.length > 3).join('|') || '(?!)'})`, 'gi');
+  return text.split(re).map((t, i) => ({ text: t, hit: i % 2 === 1 })).filter((p) => p.text);
 }

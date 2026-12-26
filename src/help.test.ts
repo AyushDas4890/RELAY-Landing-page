@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARTICLES, CATEGORIES, articleBySlug, searchArticles, type Block } from './help.ts';
+import { ARTICLES, CATEGORIES, articleBySlug, closestArticles, editDistance, findArticles, headingsOf, markWords, neighbours, queryWords, searchArticles, type Block } from './help.ts';
 
 const texts = (b: Block): string[] => ('p' in b ? [b.p] : 'h' in b ? [b.h] : 'note' in b ? [b.note] : 'ul' in b ? b.ul : b.ol);
 
@@ -51,4 +51,85 @@ test('search finds articles through their keywords and ignores empty queries', (
   assert.deepEqual(searchArticles(''), []);
   assert.deepEqual(searchArticles('   '), []);
   assert.deepEqual(searchArticles('a'), []);
+});
+
+test('a title match ranks above articles that only mention the word', () => {
+  assert.equal(searchArticles('calendar')[0].slug, 'calendar');
+  assert.equal(searchArticles('search')[0].slug, 'search');
+  assert.equal(searchArticles('workflow')[0].slug, 'workflows');
+  assert.equal(searchArticles('roles')[0].slug, 'roles');
+  // The three searches the help home suggests, and an abbreviation that only the keywords carry.
+  assert.equal(searchArticles('invite people')[0].slug, 'create-workspace');
+  assert.equal(searchArticles('mute a channel')[0].slug, 'notification-levels');
+  assert.equal(searchArticles('reset password')[0].slug, 'sign-in');
+  assert.equal(searchArticles('dm')[0].slug, 'direct-messages');
+});
+
+test('a slip in a word still finds the article', () => {
+  assert.equal(searchArticles('hudle')[0].slug, 'huddles');
+  assert.equal(searchArticles('calender')[0].slug, 'calendar');
+  assert.equal(searchArticles('notifcation')[0].category, 'notify');
+  assert.equal(searchArticles('delete acocunt')[0].slug, 'delete-account');
+  assert.equal(searchArticles('sing in')[0].slug, 'sign-in');
+});
+
+test('typos are read within reason: short words, first letters and nonsense are left alone', () => {
+  assert.deepEqual(searchArticles('xzq'), []);
+  assert.deepEqual(searchArticles('zuddle'), []);
+  assert.deepEqual(searchArticles('hippopotamus'), []);
+});
+
+test('a typed question is read by its subject', () => {
+  assert.deepEqual(queryWords('How do I leave a workspace?'), ['leave', 'workspace']);
+  assert.equal(searchArticles('How do I leave a workspace?')[0].slug, 'leave-workspace');
+  assert.deepEqual(queryWords('who can'), ['who', 'can']);
+});
+
+test('results keep coming while a word is being typed', () => {
+  for (const q of ['hu', 'hud', 'hudd', 'huddl', 'huddles']) assert.ok(searchArticles(q).some((a) => a.slug === 'huddles'), q);
+});
+
+test('editDistance counts a swap of two letters as one edit', () => {
+  assert.equal(editDistance('form', 'from'), 1);
+  assert.equal(editDistance('huddle', 'huddle'), 0);
+  assert.equal(editDistance('canvas', 'canvases'), 2);
+  assert.ok(editDistance('a', 'abcdef') > 2);
+});
+
+test('a hit shows the sentence that matched when the title and summary do not', () => {
+  const hit = findArticles('hear yourself')[0];
+  assert.equal(hit.article.slug, 'huddles');
+  assert.match(hit.excerpt, /hear yourself/);
+  assert.equal(findArticles('huddles')[0].excerpt, articleBySlug('huddles')!.summary);
+});
+
+test('closestArticles offers partial matches when no article has every word', () => {
+  assert.deepEqual(findArticles('huddle zzzzqq'), []);
+  assert.equal(closestArticles('huddle zzzzqq')[0].article.slug, 'huddles');
+  assert.deepEqual(closestArticles('zzzzqq'), []);
+});
+
+test('markWords flags the matched words and keeps the text whole', () => {
+  const parts = markWords('Huddles: voice and screen sharing', ['huddle', 'screen']);
+  assert.deepEqual(parts.filter((p) => p.hit).map((p) => p.text), ['Huddle', 'screen']);
+  assert.equal(parts.map((p) => p.text).join(''), 'Huddles: voice and screen sharing');
+  // A short word is marked only where a word starts with it.
+  assert.deepEqual(markWords('Admins and dms', ['dm']).filter((p) => p.hit).map((p) => p.text), ['dm']);
+  assert.deepEqual(markWords('Plain', []), [{ text: 'Plain', hit: false }]);
+});
+
+test('previous and next stay inside the category and mirror each other', () => {
+  for (const a of ARTICLES) {
+    const { prev, next } = neighbours(a);
+    for (const n of [prev, next]) assert.ok(!n || n.category === a.category, a.slug);
+    if (next) assert.equal(neighbours(next).prev, a);
+  }
+});
+
+test('headings in one article have ids that differ and work in a link', () => {
+  for (const a of ARTICLES) {
+    const ids = headingsOf(a).map((h) => h.id);
+    assert.equal(new Set(ids).size, ids.length, a.slug);
+    for (const id of ids) assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, a.slug);
+  }
 });
