@@ -7,8 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Title, description and link preview tags differ per page: build/pages.ts writes them here. -->
     <!--page-head-->
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Browsers keep icons for weeks and ignore cache headers: raise the number when the icon changes. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta name="theme-color" content="#fffbf6" />
     <!-- The @font-face rules are in src/fonts.css -->
     <link rel="preload" href="/fonts/familjen-grotesk-latin-v6.woff2" as="font" type="font/woff2" crossorigin />
