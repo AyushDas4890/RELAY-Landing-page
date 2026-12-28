@@ -5,7 +5,7 @@
 // typing and smiles on a reply. The proof demos are complete from first paint and play one change, once,
 // when they scroll into view. Reduced motion shows every end state at once. Everything moves with transform
 // and opacity only.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { gsap } from 'gsap';
 import { Card } from '@astryxdesign/core/Card';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -20,9 +20,9 @@ import { Button } from '@astryxdesign/core/Button';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { CHIPS, demoAnswer } from '../demoAnswers.ts';
-import { LogoMark } from './LogoIntro.tsx';
+import { LogoMark } from './Logo.tsx';
 import { Icon, type IconName } from './Icon.tsx';
-import { Robot } from './Robot.tsx';
+import { BotFace, Robot } from './Robot.tsx';
 
 export function useReducedMotion() {
   const [reduce, setReduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -50,7 +50,8 @@ function useInView<T extends HTMLElement>() {
 }
 
 function Person({ name }: { name: string }) {
-  return <Avatar name={name} size="sm" tooltip={false} />;
+  // The bot shows its own face; people show their initials.
+  return name === 'Relay Bot' ? <BotFace size={26} /> : <Avatar name={name} size="sm" tooltip={false} />;
 }
 
 function Msg({ who, time, children, extra }: { who: string; time: string; children?: ReactNode; extra?: ReactNode }) {
@@ -283,7 +284,7 @@ export function HeroDemo() {
             <Text weight="semibold"># product-team</Text>
             <Text color="secondary"># design-crit</Text>
             <Text type="supporting">Direct messages</Text>
-            <HStack gap={2} vAlign="center"><Avatar name="Relay Bot" size="xsm" tooltip={false} /><Text color="secondary">Relay Bot</Text></HStack>
+            <HStack gap={2} vAlign="center"><BotFace size={22} /><Text color="secondary">Relay Bot</Text></HStack>
             <HStack gap={2} vAlign="center"><Avatar name="Maya Chen" size="xsm" tooltip={false} /><Text color="secondary">Maya, Ken, Priya</Text></HStack>
           </VStack>
         )}
@@ -342,6 +343,10 @@ export function HeroDemo() {
 
 // ---- Proof: six moments of the day, each showing the one change that tells it ----
 
+// Set by a section that decides itself when a demo plays (Day.tsx): true plays it, false rests it. Null leaves it to
+// the demo, which plays when it scrolls into view.
+export const DemoPlay = createContext<boolean | null>(null);
+
 // `on` is false while the demo rests in its opening state and true once its change should play. The card is a
 // picture to assistive tech (the label tells the story) and inert, so its sample buttons cannot take focus.
 function Shell({ children, label }: { children: (on: boolean) => ReactNode; label: string }) {
@@ -349,6 +354,7 @@ function Shell({ children, label }: { children: (on: boolean) => ReactNode; labe
   const narrow = useMediaQuery('(max-width: 720px)');
   const [ref, seen] = useInView<HTMLDivElement>();
   const [play, setPlay] = useState(true);
+  const told = useContext(DemoPlay);
   const again = useRef(0);
   useEffect(() => () => window.clearTimeout(again.current), []);
   const replay = () => { setPlay(false); window.clearTimeout(again.current); again.current = window.setTimeout(() => setPlay(true), 450); };
@@ -357,10 +363,10 @@ function Shell({ children, label }: { children: (on: boolean) => ReactNode; labe
       <VStack gap={2} hAlign="end">
         <div className="home-shell" role="img" aria-label={label}>
           <Card padding={narrow ? 4 : 5} elevation="low" inert width="100%">
-            <VStack gap={4}>{children(reduce || (seen && play))}</VStack>
+            <VStack gap={4}>{children(reduce || (told ?? (seen && play)))}</VStack>
           </Card>
         </div>
-        {!reduce && <Button label="Replay" size="sm" variant="ghost" onClick={replay} />}
+        {!reduce && told === null && <Button label="Replay" size="sm" variant="ghost" onClick={replay} />}
       </VStack>
     </div>
   );

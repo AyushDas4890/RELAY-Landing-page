@@ -51,7 +51,7 @@ export function headTags(path: string, origin: string): string {
     meta('property', 'og:image', `${origin}/og.png`),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
-    meta('property', 'og:image:alt', 'Relay: team chat, docs and tasks in one place, on squared notebook paper'),
+    meta('property', 'og:image:alt', 'Relay: team chat, docs and tasks in one place, with the Relay mark in soft orange blocks'),
   );
   // Title, description and image fall back to the og: tags above.
   tags.push(meta('name', 'twitter:card', origin ? 'summary_large_image' : 'summary'));
@@ -84,14 +84,14 @@ function content(path: string): string {
 // React then replaces it. The style is scoped to #static and leaves the app alone.
 const STATIC_STYLE = `<style>
       html[data-theme] #static { display: none; }
-      #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, system-ui, sans-serif; color: #1b1b1b; background: linear-gradient(rgba(64, 120, 190, .13) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(64, 120, 190, .13) 1px, transparent 1px) 0 0 / 24px 24px, #fbf9f4; }
+      #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, system-ui, sans-serif; color: #1d1210; background: #fffbf6; }
       #static > * { max-width: 680px; margin-inline: auto; }
-      #static :is(h1, h2) { font-family: 'Patrick Hand', 'Comic Neue', system-ui, sans-serif; font-weight: 400; line-height: 1.15; }
-      #static h1 { font-size: 44px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; }
-      #static nav { display: flex; flex-wrap: wrap; gap: 4px 20px; } #static nav a { padding-block: 8px; }
+      #static :is(h1, h2) { font-family: 'Familjen Grotesk', system-ui, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
+      #static h1 { font-size: 48px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; }
+      #static nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 12px; border-bottom: 1px solid #eadfd3; } #static nav a { padding-block: 8px; }
       #static a { color: inherit; } #static li { margin-block: 4px; }
       #static :is(ul, ol) { padding-inline-start: 24px; } #static ul { list-style: disc; } #static ol { list-style: decimal; }
-      #static .note { padding: 16px 20px; background: #fae19e; }
+      #static .note { padding: 16px 20px; border-radius: 16px; background: #ffeadb; }
     </style>`;
 
 export const staticBody = (path: string): string => {

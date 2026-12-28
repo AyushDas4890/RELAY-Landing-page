@@ -39,6 +39,6 @@ export const FOOTER: { title: string; links: [label: string, href: string][] }[]
   { title: 'Your data', links: [['What admins can see', '/help/what-admins-see'], ['Data retention', '/help/retention-export'], ['Delete your account', '/help/delete-account']] },
 ];
 
-// The notebook opening plays only on the home page, and only once per browser session; a link to any
+// The opening plays only on the home page, and only once per browser session; a link to any
 // other page opens that page straight away. `seen` is the session flag (App.tsx stores it).
 export const introWanted = (path: string, seen: boolean): boolean => path === '/' && !seen;

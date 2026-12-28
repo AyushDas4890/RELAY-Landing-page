@@ -30,5 +30,13 @@ To add a page, add it to `PAGES` in `src/routes.ts` and describe it in `src/meta
 `styles.css` and `apple-app.css` hold the rules the site still shares with the app. The build drops Astryx styles that no
 imported component uses (`dropUnusedAstryxCss` in `vite.config.ts`). Fonts are served from `public/fonts`.
 
+## The look
+
+Everything comes from the logo: `src/melt` draws its soft pixels live (`engine.ts`), including the solid mark in the hero, and
+holds the picture alphabet (`glyphs.ts`). `src/three` has the 3D scenes: the town, the meeting wall and Relay Bot. They load
+only when they come near the screen, and each has a flat stand-in. Colours, type and layout are in `src/site.css`.
+
+`public/video` holds screen recordings of the real app with a sample team, as MP4, WebM and a poster (`Recordings.tsx`).
+
 On Cloudflare Pages, deploy `dist` as it is: `_headers` is made from `vercel.json` at build time, and `404.html` and addresses
 without `.html` need no settings. Build with `SITE_URL` and `VITE_APP_URL` set (see `.env.example`).

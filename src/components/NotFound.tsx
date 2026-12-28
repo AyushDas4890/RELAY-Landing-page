@@ -1,43 +1,29 @@
-// The page for an address that is not on this site: a note where the page would have been, and the ways back.
+// The page for an address that is not on this site: the number in loose pixels, and the ways back.
 // The server answers these with status 404 and the same words (404.html, build/pages.ts).
-import { VStack } from '@astryxdesign/core/VStack';
-import { HStack } from '@astryxdesign/core/HStack';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
-import { Button } from '@astryxdesign/core/Button';
-import { Link } from '@astryxdesign/core/Link';
-import { StickyNote } from './Notebook.tsx';
-import { Mascot } from './SiteShots.tsx';
-import { PAGES, SiteFrame, SiteSection } from './Site.tsx';
+import { useState } from 'react';
+import { MeltCanvas } from '../melt/MeltCanvas.tsx';
+import { wordScene } from '../melt/scenes.ts';
+import { Cta } from './Cta.tsx';
+import { PAGES, SiteFrame } from './Site.tsx';
 
 export function NotFound({ onGetStarted }: { onGetStarted: () => void }) {
+  const [make] = useState(() => wordScene('404'));
   return (
     <SiteFrame route="notfound" onGetStarted={onGetStarted}>
-      <SiteSection>
-        <HStack gap={10} vAlign="center" justify="between" wrap="wrap" className="site-lost">
-          <VStack gap={5} hAlign="start" maxWidth={520}>
-            <Heading level={1} type="display-2" weight="semibold">Page not found</Heading>
-            <Text type="large" color="secondary">There is no page at this address. The link may be old, or a letter may be missing.</Text>
-            <HStack gap={3} wrap="wrap">
-              <Button label="Go to the home page" variant="primary" size="lg" href="/" />
-              <Button label="Search the help center" variant="secondary" size="lg" href="/help" />
-            </HStack>
-            <VStack as="nav" aria-label="Features" gap={2} hAlign="start">
-              <Text color="secondary">Or open a feature page:</Text>
-              <HStack gap={5} wrap="wrap" className="site-lost-links">
-                {PAGES.filter((p) => p.route !== 'help').map((p) => <Link key={p.route} href={p.path}>{p.label}</Link>)}
-              </HStack>
-            </VStack>
-          </VStack>
-          <HStack gap={6} vAlign="end" className="site-lost-notes">
-            <StickyNote tint="yellow" tilt={-4} fixing="tape" lined enter={0.2} className="site-lost-note">
-              <span className="nb-meeting-time">404</span>
-              <span className="nb-hand-title">This page is not in the notebook</span>
-            </StickyNote>
-            <Mascot say="I looked twice" />
-          </HStack>
-        </HStack>
-      </SiteSection>
+      <section className="band lost">
+        <div className="col">
+          <div className="lost-word"><MeltCanvas make={make} soft={6} /></div>
+          <div className="page-copy">
+            <h1 className="t2">Page not found</h1>
+            <p className="lede">There is no page at this address. The link may be old, or a letter may be missing.</p>
+            <div className="actions">
+              <Cta href="/">Go to the home page</Cta>
+              <Cta kind="quiet" href="/help">Search the help center</Cta>
+            </div>
+            <nav className="lost-links" aria-label="Features"><span>Or open a feature page</span>{PAGES.filter((p) => p.route !== 'help').map((p) => <a key={p.route} href={p.path}>{p.label}</a>)}</nav>
+          </div>
+        </div>
+      </section>
     </SiteFrame>
   );
 }
