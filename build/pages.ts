@@ -3,7 +3,8 @@
 // check them (src/pages.test.ts); build/plugin.ts writes the files.
 import { ARTICLES, CATEGORIES, articleBySlug, type Block } from '../src/help.ts';
 import { pageMeta, type PageMeta } from '../src/meta.ts';
-import { PAGES } from '../src/routes.ts';
+import { MORE, PAGES } from '../src/routes.ts';
+import { CHANGES, PRICING, SECURITY, TEMPLATES, type Row } from '../src/more.ts';
 
 export const escapeHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -12,7 +13,7 @@ export const slugOf = (path: string): string => /^\/help\/([^/]+)\/*$/.exec(path
 export const metaAt = (path: string): PageMeta => pageMeta(path, articleBySlug(slugOf(path)));
 
 // Every page search engines should know about, in sitemap order.
-export const INDEXED: string[] = ['/', ...PAGES.map((p) => p.path), ...ARTICLES.map((a) => `/help/${a.slug}`)];
+export const INDEXED: string[] = ['/', ...PAGES.map((p) => p.path), ...MORE.map((p) => p.path), ...ARTICLES.map((a) => `/help/${a.slug}`)];
 
 // Path -> file. vercel.json turns on cleanUrls, so /overview is answered by overview.html.
 export const FILES: { path: string; file: string }[] = [
@@ -69,12 +70,18 @@ const block = (b: Block): string =>
   : 'ul' in b ? list('ul', b.ul.map(inline))
   : list('ol', b.ol.map(inline));
 
+const rows = (items: Row[]) => list('ul', items.map((r) => `${escapeHtml(r.title)}: ${escapeHtml(r.text)}`));
+
 function content(path: string): string {
   const article = articleBySlug(slugOf(path));
   if (article) return article.body.map(block).join('');
   if (path === '/') return `<h2>What is in Relay</h2>${list('ul', PAGES.map((p) => `${link(p.path, p.label)}: ${escapeHtml(p.blurb)}`))}`;
   if (path === '/help') return CATEGORIES.map((c) => `<h2>${escapeHtml(c.label)}</h2><p>${escapeHtml(c.blurb)}</p>${
     list('ul', ARTICLES.filter((a) => a.category === c.id).map((a) => link(`/help/${a.slug}`, a.title)))}`).join('');
+  if (path === '/templates') return TEMPLATES.map((g) => `<h2>${escapeHtml(g.group)}</h2>${rows(g.items.map((t) => ({ title: t.name, text: t.text })))}`).join('');
+  if (path === '/pricing') return `<h2>What is included</h2>${rows(PRICING.included)}<h2>Questions</h2>${rows(PRICING.questions)}`;
+  if (path === '/security') return SECURITY.map((s) => `<h2>${escapeHtml(s.title)}</h2>${rows(s.rows)}`).join('');
+  if (path === '/changelog') return CHANGES.map((m) => `<h2>${escapeHtml(m.month)}</h2>${rows(m.items)}`).join('');
   if (path === '/reset') return '<p>Turn on JavaScript, then open the link from your email again.</p>';
   if (path === '/404') return `<p>The link may be old, or a letter may be missing. ${link('/', 'Go to the home page')} or ${link('/help', 'search the help center')}.</p>`;
   return '';
@@ -96,7 +103,7 @@ const STATIC_STYLE = `<style>
 
 export const staticBody = (path: string): string => {
   const m = metaAt(path);
-  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...PAGES.map((p) => link(p.path, p.label))].join('')}</nav><main><h1>${escapeHtml(m.heading)}</h1><p>${escapeHtml(m.description)}</p>${content(path)}</main></div>`;
+  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...[...PAGES, ...MORE].map((p) => link(p.path, p.label))].join('')}</nav><main><h1>${escapeHtml(m.heading)}</h1><p>${escapeHtml(m.description)}</p>${content(path)}</main></div>`;
 };
 
 // `shell` is the built index.html. Its marker and empty root are where a page's own parts go.

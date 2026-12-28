@@ -34,13 +34,13 @@ export const ARTICLES: Article[] = [
     slug: 'sign-in',
     title: 'Sign in and join a workspace',
     category: 'start',
-    summary: 'Sign in with email and password, or with Google, GitHub or Microsoft.',
-    keywords: 'login account password email verify google github microsoft invite code join',
+    summary: 'Sign in with GitHub, then join or create a workspace.',
+    keywords: 'login account password reset github invite code join',
     body: [
       { ol: [
         'Open Relay and choose Get started.',
-        'Choose Create account, enter your email and a password, then open the link in the confirmation email. Or continue with Google, GitHub or Microsoft.',
-        'Forgot your password? Choose Forgot password? on the sign-in page and Relay emails you a reset link.',
+        'Choose Continue with GitHub and approve the request. GitHub asks which account to use.',
+        'There is no separate Relay password. To reset your password, do it on GitHub.',
       ] },
       { h: 'Which workspace you land in' },
       { ul: [
@@ -592,7 +592,7 @@ export const ARTICLES: Article[] = [
       { h: 'What it does not do' },
       { ul: [
         'It affects one workspace. To leave others, delete in each.',
-        'It does not delete your Google, GitHub or Microsoft account.',
+        'It does not delete your GitHub account.',
         'Mentions of your name inside other people\'s messages are not rewritten.',
         'It is refused while you are under legal hold, or if you are the only owner.',
       ] },

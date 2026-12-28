@@ -567,7 +567,7 @@ export function FeaturePage({ page, onGetStarted }: { page: FeatureRoute; onGetS
         </Band>
       )}
 
-      <Band id={page === 'overview' ? 'pricing' : undefined} className="is-sand">
+      <Band className="is-sand">
         <Ledger title={factsTitle} text={factsText} rows={def.facts.map((f, k) => ({ ...f, code: page === 'workflows' ? RECIPE_CODES[k] : page === 'search' ? SEARCH_KEYS[k] : '' }))} />
       </Band>
 

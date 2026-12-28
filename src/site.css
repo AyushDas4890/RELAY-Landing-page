@@ -250,7 +250,7 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .day { position: relative; border-top: 1px solid var(--line); }
 .day-pin { --day: 0; position: sticky; top: 0; height: calc(100dvh - 56px); overflow: hidden; background: color-mix(in oklab, #ffeedd, #f6cfd6 calc(var(--day) * 100%)); }
 .day-pin > .col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100%; border-color: rgba(90, 30, 15, .13); }
-.day-left { position: relative; display: grid; align-content: space-between; gap: 20px; padding: clamp(28px, 5vh, 56px) var(--pad) clamp(28px, 5vh, 48px); }
+.day-left { position: relative; display: grid; align-content: space-between; gap: 20px; padding: clamp(28px, 5vh, 56px) var(--pad) clamp(32px, 9vh, 96px); }
 .day-head { display: grid; gap: 10px; }
 .day-head .t2 { max-width: 12em; font-size: clamp(32px, 3vw, 46px); line-height: 1; }
 .day-clock { display: flex; align-items: baseline; margin-left: -.04em; font: 500 clamp(110px, 14.5vw, 226px)/1 var(--display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
@@ -498,11 +498,20 @@ ul.points { display: grid; gap: 6px; margin-top: 8px; }
 @keyframes rule { from { transform: scaleY(0); } } @keyframes rule-x { from { transform: scaleX(0); } }
 .intro-skip { position: absolute; right: 20px; bottom: 20px; min-height: 44px; padding: 0 16px; border-radius: 13px; background: var(--sand); color: var(--ink); font-size: 15px; font-weight: 500; }
 
-/* The cookie question sits over the bottom of the page; both answers look the same on purpose. */
-.cookie-bar { position: fixed; z-index: 60; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 14px; width: min(400px, calc(100vw - 32px)); padding: 18px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line-2), 0 24px 48px -20px rgba(70, 25, 10, .4); }
+/* The cookie question is one more ruled row, along the bottom edge so that it never covers a button in the page.
+   Both answers look the same on purpose. */
+.cookie-bar { position: fixed; z-index: 60; inset: auto 0 0; display: flex; align-items: stretch; padding-bottom: env(safe-area-inset-bottom); background: var(--paper); border-top: 1px solid var(--line-2); animation: cookie-in .5s .6s var(--ease) backwards; }
+@keyframes cookie-in { from { transform: translateY(100%); } }
 .cookie-bar:focus { outline: none; }
-.cookie-bar-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cookie-bar-actions > * { min-height: 44px; }
+.cookie-bar > p { flex: 1; align-self: center; padding: 12px var(--pad); font-size: 15px; line-height: 1.4; }
+.cookie-bar b { font-weight: 500; }
+.cookie-bar button { flex: none; min-width: 128px; min-height: 56px; padding: 0 24px; border-left: 1px solid var(--line-2); color: var(--ink); font: 500 16px/1 var(--font-family-body); transition: background-color .2s; }
+.cookie-bar button:hover { background: var(--sand-2); }
+.cookie-bar button:focus-visible { outline-offset: -4px; }
+@media (max-width: 720px) {
+  .cookie-bar { flex-wrap: wrap; } .cookie-bar > p { flex: 1 0 100%; padding: 12px 20px; font-size: 14px; }
+  .cookie-bar button { flex: 1; min-height: 48px; border-top: 1px solid var(--line-2); } .cookie-bar p + button { border-left: 0; }
+}
 
 /* ----- Small screens ----- */
 @media (max-width: 960px) {
@@ -556,5 +565,6 @@ ul.points { display: grid; gap: 6px; margin-top: 8px; }
   .foot :is(a, button) { padding-block: 8px; } .foot-links li + li { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cookie-bar { animation: none; }
   .rise > span, .fade, .nx-bot, .nx-arm, .nx-leg, .teams-wire i { animation: none !important; }
 }

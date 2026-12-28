@@ -148,7 +148,9 @@ export function createTown(canvas: HTMLCanvasElement, still: boolean, { time, da
       }
       if (sun) {
         const wide = 9 * Math.min(1.45, camera.aspect / 1.2);
-        sun.position.set(arc * wide, -0.8 + Math.max(0, rise) ** 1.2 * 7.4, -NZ - 1);
+        // At nine it is still behind the blocks, so that it rises past the first hour's words instead of sitting on them.
+        const early = Math.max(0, 1 - (seen - 0.07) / 0.08);
+        sun.position.set(arc * wide, -0.8 + Math.max(0, rise) ** 1.2 * 7.4 - early * 4.5, -NZ - 1);
         sun.rotation.set(seen * 5 + (still ? 0 : now * 0.12), seen * 7 + (still ? 0.6 : now * 0.17), 0);
         const mat = sun.material as MeshStandardMaterial;
         mat.color.copy(hour.high);

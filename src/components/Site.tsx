@@ -79,7 +79,8 @@ function SiteNav({ route, onGetStarted, signedIn }: { route: Route; onGetStarted
           onPointerLeave={(e) => { if (mouse(e)) leave(); }}>
           Product <span className="nav-chevron"><Glyph n="arrow" size={10} flat /></span>
         </button>
-        <a className="nav-cell nav-wide" href="/#teams">For teams</a>
+        <a className={`nav-cell nav-wide${route === 'templates' ? ' is-here' : ''}`} href="/templates" aria-current={here('templates')}>Templates</a>
+        <a className={`nav-cell nav-wide${route === 'pricing' ? ' is-here' : ''}`} href="/pricing" aria-current={here('pricing')}>Pricing</a>
         <a className={`nav-cell nav-wide${route === 'help' ? ' is-here' : ''}`} href="/help" aria-current={here('help')}>Help</a>
         <span className="nav-gap" />
         {!signedIn && <a className="nav-cell nav-wide is-end" href={APP_URL}>Log in</a>}
@@ -95,7 +96,7 @@ function SiteNav({ route, onGetStarted, signedIn }: { route: Route; onGetStarted
               <span><b>{p.label}</b><small>{p.blurb}</small></span>
             </a>
           ))}
-          <div className="nav-more"><a href="/#teams">For teams</a><a href="/help">Help</a>{!signedIn && <a href={APP_URL}>Log in</a>}</div>
+          <div className="nav-more"><a href="/templates">Templates</a><a href="/pricing">Pricing</a><a href="/help">Help</a>{!signedIn && <a href={APP_URL}>Log in</a>}</div>
         </div>
       </div>
     </nav>

@@ -1,0 +1,66 @@
+/* Templates, Pricing, Security and What's new (components/More.tsx). */
+
+/* A list of templates on the left, the chosen one written out on the right. */
+.tp-band > .col { padding: 0; }
+.tp { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.4fr); }
+.tp-list { padding: 32px 0 40px; }
+.tp-list > div + div { margin-top: 24px; }
+.tp-list h2 { padding: 0 var(--pad); margin-bottom: 6px !important; font: 500 15px/28px var(--font-family-body); color: var(--ink-2); }
+.tp-list button { position: relative; display: block; width: 100%; min-height: 40px; padding: 6px var(--pad); text-align: start; font: 500 19px/1.3 var(--display); letter-spacing: -.015em; color: var(--ink); transition: background-color .2s, padding-left .4s var(--ease); }
+.tp-list button:hover { background: var(--sand); }
+.tp-list button[aria-pressed='true'] { background: var(--sand-2); padding-left: calc(var(--pad) + 18px); }
+.tp-list button[aria-pressed='true']::before { content: ''; position: absolute; left: var(--pad); top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 30%; background: var(--ember); }
+.tp-stage { display: grid; align-content: start; gap: 24px; padding: clamp(24px, 4vw, 56px); border-left: 1px solid var(--line); background: linear-gradient(180deg, #ffe6d1, var(--sand)); scroll-margin: 72px; }
+.tp-about { max-width: 36em; color: #59433a; } .tp-about b { font-weight: 500; color: var(--ink); }
+.tp-sheet { position: sticky; top: 32px; min-height: 460px; padding: clamp(24px, 3.4vw, 48px); border-radius: 24px; background: #fff; box-shadow: var(--shadow-high); }
+.tp-sheet > .t3 { margin-bottom: 24px !important; font-size: clamp(30px, 3vw, 42px); letter-spacing: -.035em; }
+.tp-lines p, .tp-stages li, .tp-flow > div, .tp-table tbody tr { animation: tp-in .5s var(--ease) both; }
+@keyframes tp-in { from { opacity: 0; transform: translateY(10px); } }
+.tp-lines p { padding: 5px 0; }
+.tp-lines .tp-h { margin-top: 14px; font: 500 21px/1.3 var(--display); letter-spacing: -.02em; }
+.tp-lines :is(.tp-todo, .tp-bullet) { position: relative; padding-left: 30px; }
+.tp-lines .tp-todo::before { content: ''; position: absolute; left: 0; top: 8px; width: 18px; height: 18px; border-radius: 30%; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.tp-lines .tp-bullet::before { content: ''; position: absolute; left: 7px; top: 14px; width: 6px; height: 6px; border-radius: 30%; background: var(--ink); }
+.tp-lines .tp-callout { padding: 14px 18px; border-radius: 14px; background: var(--sand); }
+.tp-table { overflow-x: auto; }
+.tp-table table { width: 100%; border-collapse: collapse; }
+.tp-table :is(th, td) { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: start; white-space: nowrap; }
+.tp-table th { font-weight: 500; font-size: 15px; color: var(--ink-2); }
+.tp-table td:first-child { font-weight: 500; }
+.site .tp-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; list-style: none; border-top: 2px solid var(--ember); }
+.tp-stages li { position: relative; display: grid; align-content: start; gap: 8px; padding: 24px 16px 0 0; font-size: 16px; line-height: 1.35; color: var(--ink-2); }
+.tp-stages li::before { content: ''; position: absolute; left: 0; top: -9px; width: 16px; height: 16px; border-radius: 30%; background: var(--ember); }
+.tp-stages b { font: 500 20px/1.2 var(--display); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+.tp-flow { display: grid; gap: 28px; }
+.tp-flow > div { display: grid; justify-items: start; gap: 10px; }
+.tp-flow dt { justify-self: end; padding: 10px 16px; border-radius: 16px 16px 5px 16px; background: var(--ink); color: #ffe3c9; font-weight: 500; }
+.tp-flow dd { display: grid; max-width: 30em; padding: 14px 18px; border-radius: 16px 16px 16px 5px; background: var(--sand); } .tp-flow b { font-weight: 500; }
+
+.price { border-top: 0; }
+.price > .col { padding: clamp(24px, 4vw, 56px) 0 0; } .price > .col::before, .price > .col::after { display: none; }
+.price-word { position: relative; height: clamp(170px, 30vw, 430px); margin-inline: var(--pad); }
+.price-copy { display: grid; gap: 22px; padding: clamp(24px, 3vw, 40px) var(--pad) clamp(40px, 5vw, 72px); }
+.price-in { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+.price-in > div { padding: 28px var(--pad) 36px; } .price-in > div + div { border-left: 1px solid var(--line); }
+.price-in dt { margin-bottom: 10px; font: 500 22px/1.2 var(--display); letter-spacing: -.02em; } .price-in dd { color: var(--ink-2); }
+
+.log > .col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 32px clamp(32px, 6vw, 96px); padding-block: clamp(48px, 6vw, 88px); }
+.log .t2 { position: sticky; top: 40px; align-self: start; font-size: clamp(34px, 3.6vw, 54px); }
+.site .log ol { padding: 0; list-style: none; }
+.log li { display: grid; grid-template-columns: 64px minmax(0, 1fr); padding: 22px 0; border-top: 1px solid var(--line-2); } .log li p { margin-top: 8px; max-width: 34em; color: var(--ink-2); }
+.log-day { font: 500 24px/1.25 var(--display); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 960px) {
+  .tp { grid-template-columns: minmax(0, 1fr); }
+  .tp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 0; padding: 24px 0; } .tp-list > div + div { margin-top: 0; }
+  .tp-list button { min-height: 44px; font-size: 17px; }
+  .tp-stage { border-left: 0; border-top: 1px solid var(--line); } .tp-sheet { position: static; min-height: 420px; }
+  .price-in { grid-template-columns: 1fr 1fr; } .price-in > div:nth-child(3) { border-left: 0; } .price-in > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 720px) {
+  .log > .col { grid-template-columns: minmax(0, 1fr); } .log .t2 { position: static; }
+  .site .tp-stages { grid-template-columns: minmax(0, 1fr); border-top: 0; border-left: 2px solid var(--ember); }
+  .tp-stages li { padding: 0 0 22px 24px; } .tp-stages li::before { left: -9px; top: 4px; }
+}
+@media (max-width: 480px) { .price-in { grid-template-columns: minmax(0, 1fr); } .price-in > div:nth-child(n + 2) { border-left: 0; border-top: 1px solid var(--line); } }
+@media (prefers-reduced-motion: reduce) { .tp-lines p, .tp-stages li, .tp-flow > div, .tp-table tbody tr { animation: none; } }

@@ -22,7 +22,7 @@ description, link preview tags and a plain-text version for readers without Java
 `robots.txt` and `404.html`. `vercel.json` has no catch-all rewrite: `/overview` is answered by `overview.html`, and
 an address with no file gets `404.html` with status 404. `npm run build && npx vite preview` answers the same way.
 
-To add a page, add it to `PAGES` in `src/routes.ts` and describe it in `src/meta.ts`; help articles come from
+To add a page, add it to `PAGES` (product) or `MORE` (Templates, Pricing, Security, What's new; their words are in `src/more.ts`) in `src/routes.ts` and describe it in `src/meta.ts`; help articles come from
 `src/help.ts`. Titles and descriptions live only in `src/meta.ts`, for both the HTML files and the running app.
 
 `node scripts/brand-images.mjs` redraws the link preview image and the touch icon.

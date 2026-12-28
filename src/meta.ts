@@ -2,7 +2,7 @@
 // around (navigation.ts) and for the HTML files the build writes for crawlers and link previews (build/pages.ts).
 // Free of React and of help.ts, so the home page's script does not carry the articles: callers pass theirs in.
 import type { Article } from './help.ts';
-import { PAGES, routeFrom, type Route } from './routes.ts';
+import { MORE, PAGES, routeFrom, type MoreRoute, type Route } from './routes.ts';
 
 export interface PageMeta {
   title: string;
@@ -22,6 +22,13 @@ const DESCRIPTIONS: Record<(typeof PAGES)[number]['route'], string> = {
   help: 'Short guides to every part of Relay, from signing in to deleting your account.',
 };
 
+const MORE_META: Record<MoreRoute, { heading: string; description: string }> = {
+  templates: { heading: 'Templates for pages, databases, pipelines and workflows', description: 'See what is inside the templates that come with Relay: meeting notes, project plans, task tables, team pipelines and standup workflows.' },
+  pricing: { heading: 'Pricing: free for the whole team', description: 'Relay has one plan with every feature on. No seat limits, no paid tier and no card.' },
+  security: { heading: 'Security and privacy', description: 'Who can read your messages, what admins can see and control, and what happens to your data when you leave.' },
+  changelog: { heading: 'What’s new in Relay', description: 'The changes you would notice in Relay, newest first.' },
+};
+
 const NOT_FOUND: PageMeta = { title: 'Page not found · Relay', heading: 'Page not found', description: 'There is no page at this address.', canonical: null };
 
 // `article` is the help article at this path, if there is one.
@@ -36,6 +43,8 @@ export function pageMeta(path: string, article?: Pick<Article, 'slug' | 'title' 
     if (!article) return NOT_FOUND;
     return { title: `${article.title} · Relay Help`, heading: article.title, description: article.summary, canonical: `/help/${article.slug}` };
   }
+  const more = MORE.find((p) => p.route === route);
+  if (more) return { title: `${MORE_META[more.route].heading} · Relay`, ...MORE_META[more.route], canonical: more.path };
   const page = PAGES.find((p) => p.route === route);
   if (!page) return NOT_FOUND;
   if (page.route === 'help') return { title: 'Relay Help Center', heading: 'Relay Help Center', description: DESCRIPTIONS.help, canonical: page.path };

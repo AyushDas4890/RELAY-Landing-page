@@ -21,6 +21,7 @@ import { SceneCanvas, type Load3D } from '../three/SceneCanvas.tsx';
 const FeaturePage = lazy(() => import('./Features.tsx').then((m) => ({ default: m.FeaturePage })));
 const WorkspacePage = lazy(() => import('./Workspace.tsx').then((m) => ({ default: m.WorkspacePage })));
 const HelpRoute = lazy(() => import('./HelpRoute.tsx').then((m) => ({ default: m.HelpRoute })));
+const MorePage = lazy(() => import('./More.tsx').then((m) => ({ default: m.MorePage })));
 const NotFound = lazy(() => import('./NotFound.tsx').then((m) => ({ default: m.NotFound })));
 
 interface Props {
@@ -47,6 +48,7 @@ export function Landing({ onGetStarted }: Props) {
       {route === 'help' ? <HelpRoute path={path} go={go} onGetStarted={onGetStarted} />
         : route === 'notfound' ? <NotFound onGetStarted={onGetStarted} />
         : route === 'docs' || route === 'projects' ? <WorkspacePage key={route} page={route} onGetStarted={onGetStarted} />
+        : route === 'templates' || route === 'pricing' || route === 'security' || route === 'changelog' ? <MorePage key={route} page={route} onGetStarted={onGetStarted} />
         : <FeaturePage key={route} page={route} onGetStarted={onGetStarted} />}
     </Suspense>
   );
@@ -68,7 +70,7 @@ const CHAPTERS: Chapter[] = [
 ];
 
 const STEPS: Step[] = [
-  { glyph: 'home', title: 'Create the workspace', text: 'Sign in with email and password, or with Google, GitHub or Microsoft.' },
+  { glyph: 'home', title: 'Create the workspace', text: 'Sign in with your GitHub account and give it a name.' },
   { glyph: 'link', title: 'Share the invite link', text: 'People join with one link.' },
   { glyph: 'chat', title: 'Say hello in #general', text: 'Channels, a handbook and Relay Bot are ready.' },
 ];

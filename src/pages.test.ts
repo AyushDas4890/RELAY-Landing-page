@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FILES, HEAD_MARK, INDEXED, escapeHtml, headTags, metaAt, renderPage, robots, siteOrigin, sitemap, staticBody } from '../build/pages.ts';
 import { ARTICLES } from './help.ts';
-import { PAGES, routeFrom } from './routes.ts';
+import { MORE, PAGES, routeFrom } from './routes.ts';
 
 const ORIGIN = 'https://example.com';
 const shell = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('there is one file for every page, every help article, the reset link and the 404 page', () => {
-  assert.equal(FILES.length, 1 + PAGES.length + ARTICLES.length + 2);
+  assert.equal(FILES.length, 1 + PAGES.length + MORE.length + ARTICLES.length + 2);
   assert.equal(new Set(FILES.map((f) => f.file)).size, FILES.length);
   assert.equal(FILES[0].file, 'index.html');
   assert.ok(FILES.some((f) => f.path === '/help/sign-in' && f.file === 'help/sign-in.html'));

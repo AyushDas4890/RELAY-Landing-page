@@ -89,7 +89,7 @@
 .fm-person > i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 30%; color: #fff; font: 600 16px var(--ap-font); font-style: normal; }
 .fm-huddle-controls { display: flex; gap: 8px; }
 .fm-ctl { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.12); font-size: 13px; font-weight: 500; }
-.fm-ctl.leave { background: var(--rose); }
+.fm-ctl.leave { background: #cf2c56; }
 .fm-screen { flex: 1; min-height: 0; display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: 10px; border-radius: 16px; background: #1a0f0f; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
 .fm-screen-label { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.7); font-size: 12px; }
 .fm-screen-doc { display: flex; flex-direction: column; gap: 8px; min-height: 0; justify-content: center; padding: 12px 28px; border-radius: 6px; background: #fff; overflow: hidden; }
