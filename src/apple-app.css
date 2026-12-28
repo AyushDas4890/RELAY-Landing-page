@@ -1,5 +1,5 @@
 /* The two themes boot.js can paint on <html>: `apple` (light) and `apple-dark`. The public pages set their own
-   colours (site.css, notebook.css); these tokens dress the bare elements in styles.css and the page behind them. */
+   colours (site.css); these tokens dress the bare elements in styles.css and the page behind them. */
 
 /* ---------- Tokens ---------- */
 [data-theme='apple'], [data-theme='apple-dark'] {

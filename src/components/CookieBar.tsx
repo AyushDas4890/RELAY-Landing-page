@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@astryxdesign/core/Button';
-import { Text } from '@astryxdesign/core/Text';
 import { chooseCookies, cookieChoice, COOKIES_ASK, type CookieChoice } from '../cookies.ts';
 
 // Asks once about analytics cookies, without covering or blocking the page. "Cookie settings" in the footer
@@ -21,14 +19,12 @@ export function CookieBar() {
   const now = cookieChoice();
   return (
     <section ref={bar} className="cookie-bar" aria-label="Cookies" tabIndex={-1}>
-      <Text>
+      <p>
         <b>Can we use analytics cookies?</b> They tell us, through Google, which pages people visit. The site works the same either way.
         {now && ` Right now they are ${now === 'yes' ? 'on' : 'off'}.`}
-      </Text>
-      <div className="cookie-bar-actions">
-        <Button label="No thanks" variant="secondary" onClick={() => choose('no')} />
-        <Button label="Allow" variant="secondary" onClick={() => choose('yes')} />
-      </div>
+      </p>
+      <button type="button" onClick={() => choose('no')}>No thanks</button>
+      <button type="button" onClick={() => choose('yes')}>Allow</button>
     </section>
   );
 }

@@ -234,7 +234,7 @@ export function Bot({ text, className = '', children }: { text?: ReactNode; clas
 
 export const Cursor = () => (
   <svg className="fm-cursor mo-cursor" width="20" height="22" viewBox="0 0 18 20" aria-hidden>
-    <path d="M2 1.5v14.2l3.9-3.5 2.7 6.1 2.6-1.1-2.6-6h5.6z" fill="#1d1d1f" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M2 1.5v14.2l3.9-3.5 2.7 6.1 2.6-1.1-2.6-6h5.6z" fill="#1d1210" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
   </svg>
 );
 
@@ -286,9 +286,9 @@ export function Win({ channel, topic, actions, children, side = true }: { channe
             <b>Relay HQ</b>
             {['launch', 'design', 'general', 'incidents'].map((c) => <span key={c} className={`fm-side-ch ${c === channel ? 'on' : ''}`} data-ch={c}># {c}</span>)}
             <em>Direct messages</em>
-            <span><Av c="#c8705a" l="M" className="sm" />Maya</span>
-            <span><Av c="#3c9a8f" l="K" className="sm" />Ken</span>
-            <span><Av c="#7d68c4" l="P" className="sm" />Priya</span>
+            <span><Av c="#f0642f" l="M" className="sm" />Maya</span>
+            <span><Av c="#b3264a" l="K" className="sm" />Ken</span>
+            <span><Av c="#8a3a66" l="P" className="sm" />Priya</span>
           </aside>
         )}
         <section className="fm-main">

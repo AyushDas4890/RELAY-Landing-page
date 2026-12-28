@@ -28,9 +28,9 @@ const SUBS: Sub[] = [
 
 // One colour and one mark per status, the same in every view.
 const LOOK: Record<Status, { tint: string; icon: IconName }> = {
-  'To do': { tint: 'nb-blue', icon: 'circle' },
-  'In progress': { tint: 'nb-yellow', icon: 'circleDot' },
-  Done: { tint: 'nb-green', icon: 'checkCircle' },
+  'To do': { tint: 'tone-sand', icon: 'circle' },
+  'In progress': { tint: 'tone-sun', icon: 'circleDot' },
+  Done: { tint: 'tone-leaf', icon: 'checkCircle' },
 };
 const first = (name: string) => name.split(' ')[0];
 

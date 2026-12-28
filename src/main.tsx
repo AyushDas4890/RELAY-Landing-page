@@ -9,7 +9,6 @@ import '@astryxdesign/core/astryx.css';
 import './styles.css';
 import './apple-app.css';
 import './site.css';
-import './notebook.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
