@@ -84,6 +84,7 @@ export const SECURITY: { id: string; title: string; text: string; rows: Row[] }[
 
 export const CHANGES: { month: string; items: { day: string; title: string; text: string }[] }[] = [
   { month: 'December 2026', items: [
+    { day: '28', title: 'A new look', text: 'The workspace, the loading screen and the sign-in page match this site. If you prefer Apple’s look, it is still under Appearance.' },
     { day: '26', title: 'Tidier pages, menus and filters', text: 'One header on every page, an Overview that shows what needs you, and lists and code blocks in messages. Page options, mentions and filters got fixes.' },
     { day: '26', title: 'Tighter permissions', text: 'Relay Bot quotes only what every reader can open, and each custom role sees only the admin tools it needs.' },
   ] },
