@@ -47,7 +47,7 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .scene3d:has(.melt) { opacity: 1; }
 .melt-surface { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .site :where(h1, h2, h3, p, dl, dd, ol, ul) { margin: 0; }
-.site :is(.steps, .teams, .moves, .points, .foot, .day-track, .help-index) :is(ol, ul), .site ol.steps, .site ol.day-track, .site ul.points { padding: 0; list-style: none; }
+.site :is(.teams, .first, .ctrlk, .foot, .day-track, .help-index) :is(ol, ul), .site ol.day-track { padding: 0; list-style: none; }
 
 /* ----- Type ----- */
 .t1, .t2, .t3 { font-family: var(--display); font-weight: 500; color: var(--ink); text-wrap: balance; }
@@ -79,9 +79,12 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .cta:active { scale: .97; }
 /* The loose pixel, held by the button's corner as the logo holds its own. It hops over on reach. */
 .actions:has(> .cta.is-primary) { padding-top: 12px; }
-.cta.is-primary::before { content: ''; position: absolute; left: -9px; top: -13px; width: 17px; height: 17px; border-radius: 30%; background: var(--ember); transition: left .5s var(--ease); }
+/* The pixel sits at the left end of a strip as long as its journey, so sliding the strip by its own width moves it across. */
+.cta > i { position: absolute; left: -9px; top: -13px; width: calc(100% + 1px); pointer-events: none; transition: transform .5s var(--ease); }
+.cta > i::before { content: ''; display: block; pointer-events: auto; width: 17px; height: 17px; border-radius: 30%; background: var(--ember); }
 @media (hover: hover) {
-  .cta.is-primary:hover::before { left: calc(100% - 8px); animation: hop .5s var(--ease); }
+  .cta:hover > i { transform: translateX(100%); }
+  .cta:hover > i::before { animation: hop .5s var(--ease); }
 }
 @keyframes hop { 45% { transform: translateY(-16px); } }
 .site :is(a, button, input, textarea):focus-visible, .intro :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -115,8 +118,8 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .nav-burger { display: none; border: 0; }
 /* The baton: runs along the bar's rule as you read. */
 .nav-read { position: absolute; z-index: 2; left: 0; right: 0; top: 54px; height: 2px; pointer-events: none; }
-.nav-read::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--peach), var(--ember) 60%, var(--rose)); transform: scaleX(var(--read, 0)); transform-origin: 0 50%; }
-.nav-read i { position: absolute; left: 0; top: -4px; width: 100%; transform: translateX(calc(var(--read, 0) * (100% - 9px))); }
+.nav-read span { position: absolute; inset: 0; background: linear-gradient(90deg, var(--peach), var(--ember) 60%, var(--rose)); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+.nav-read i { position: absolute; left: 0; top: -4px; width: 100%; will-change: transform; }
 .nav-read i::before { content: ''; display: block; width: 9px; height: 9px; border-radius: 30%; background: var(--ember); }
 .nav-sheet { position: absolute; left: 0; right: 0; top: 56px; overflow: hidden; visibility: hidden; transition: visibility 0s .35s; }
 .nav.is-open .nav-sheet { visibility: visible; transition: visibility 0s; }
@@ -248,7 +251,9 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 
 /* ----- The day ----- */
 .day { position: relative; border-top: 1px solid var(--line); }
-.day-pin { --day: 0; position: sticky; top: 0; height: calc(100dvh - 56px); overflow: hidden; background: color-mix(in oklab, #ffeedd, #f6cfd6 calc(var(--day) * 100%)); }
+/* The colour of the hour, on the pin alone: nothing inside has to be restyled when it changes. */
+@property --sky { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.day-pin { position: sticky; top: 0; height: calc(100dvh - 56px); overflow: hidden; background: color-mix(in oklab, #ffeedd, #f6cfd6 var(--sky, 0%)); }
 .day-pin > .col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100%; border-color: rgba(90, 30, 15, .13); }
 .day-left { position: relative; display: grid; align-content: space-between; gap: 20px; padding: clamp(28px, 5vh, 56px) var(--pad) clamp(32px, 9vh, 96px); }
 .day-head { display: grid; gap: 10px; }
@@ -265,15 +270,16 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 .day-text { grid-area: 1 / 1; display: grid; gap: 10px; align-content: start; max-width: 500px; opacity: 0; transform: translateY(28px); transition: opacity .3s, transform .6s var(--ease); }
 .day-text p { font-size: 17px; color: #59433a; }
 .day-text.is-past { transform: translateY(-28px); }
-.day-text.is-on { opacity: 1; transform: none; transition-delay: .08s; }
+.day-text.is-showing { opacity: 1; transform: none; transition-delay: .08s; }
 .day-demos { position: relative; display: grid; place-items: center; padding: 28px var(--pad); border-left: 1px solid rgba(90, 30, 15, .13); }
 .day-demo { grid-area: 1 / 1; width: 100%; max-width: 580px; opacity: 0; transform: translateY(70px) scale(.94) rotate(1.5deg); visibility: hidden; transition: opacity .35s, transform .75s var(--ease), visibility 0s .4s; }
 .day-demo.is-past { transform: translateY(-70px) scale(.94) rotate(-1.5deg); }
-.day-demo.is-on { opacity: 1; transform: none; visibility: visible; transition: opacity .35s .05s, transform .75s var(--ease) .05s, visibility 0s; }
+.day-demo.is-showing { opacity: 1; transform: none; visibility: visible; transition: opacity .35s .05s, transform .75s var(--ease) .05s, visibility 0s; }
 .day-demo .astryx-card, .day-list-demo .home-shell > .astryx-card { box-shadow: none; }
 .home-shell > .astryx-card { border: 0; border-radius: 22px; box-shadow: 0 0 0 1px rgba(80, 25, 10, .08), 0 32px 64px -28px rgba(90, 20, 10, .45) !important; }
+/* Not `is-on`: rules elsewhere hang on that name, and changing it here would restyle every part of both demos. */
 ol.day-track { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); background: var(--paper); }
-.day-track > i { position: absolute; z-index: 1; left: 0; top: -7px; width: calc(100% * 5 / 6); transform: translateX(calc(var(--day) * 100%)); pointer-events: none; }
+.day-track > i { position: absolute; z-index: 1; left: 0; top: -7px; width: calc(100% * 5 / 6); will-change: transform; pointer-events: none; }
 .day-track > i::before { content: ''; display: block; width: 13px; height: 13px; margin-left: calc(var(--pad) - 2px); border-radius: 30%; background: var(--ember); }
 .day-track button { width: 100%; min-height: 56px; padding: 0 var(--pad); text-align: start; font: 500 17px/1 var(--font-family-body); font-variant-numeric: tabular-nums; color: var(--ink-2); transition: color .25s; }
 .day-track li + li { border-left: 1px solid rgba(90, 30, 15, .1); }
@@ -296,27 +302,14 @@ ol.day-track { position: relative; grid-column: 1 / -1; display: grid; grid-temp
 .teams-pick { display: grid; align-content: start; gap: 16px; padding: clamp(56px, 7vw, 104px) 0 0; border-right: 1px solid var(--line); }
 .teams-pick > :is(.kicker, .t2) { padding-inline: var(--pad); }
 .teams-pick > div { margin-top: clamp(28px, 4vw, 56px); }
-.teams-pick button { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 20px var(--pad); border-top: 1px solid var(--line); font: 500 clamp(26px, 2.7vw, 38px)/1.1 var(--display); letter-spacing: -.035em; color: #a08a7d; text-align: start; transition: color .3s, padding .5s var(--ease), background-color .3s; }
+.teams-pick button { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 20px var(--pad); border-top: 1px solid var(--line); font: 500 clamp(26px, 2.7vw, 38px)/1.1 var(--display); letter-spacing: -.035em; color: #a08a7d; text-align: start; transition: color .3s, background-color .3s; }
+.teams-pick button > span { transition: transform .5s var(--ease); }
 .teams-pick button .glyph { opacity: 0; transform: translateX(-24px); transition: opacity .3s, transform .5s var(--ease); }
 .teams-pick button:hover { color: var(--ink); }
-.teams-pick button[aria-pressed='true'] { padding-left: calc(var(--pad) + 14px); color: var(--ink); background: var(--sand); }
+.teams-pick button[aria-pressed='true'] { color: var(--ink); background: var(--sand); }
+.teams-pick button[aria-pressed='true'] > span { transform: translateX(14px); }
 .teams-pick button[aria-pressed='true'] .glyph { opacity: 1; transform: none; }
-.teams-stage { position: relative; display: grid; }
-.teams-stage ol { grid-area: 1 / 1; display: grid; grid-template-rows: repeat(3, 1fr); visibility: hidden; }
-.teams-stage ol.is-on { visibility: visible; }
-.teams-stage li { position: relative; display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: clamp(20px, 2.4vw, 40px); align-items: center; min-height: 208px; padding: 28px var(--pad); }
-.teams-stage li + li { border-top: 1px solid var(--line); }
-.teams-stage li p { margin-top: 6px; max-width: 26em; color: var(--ink-2); }
-.teams-node { position: relative; z-index: 1; display: grid; place-items: center; width: 136px; padding-block: 18px; background: var(--paper); }
-.teams-stage ol.is-on .glyph { animation: pop .6s var(--ease) backwards; }
-.teams-stage ol.is-on li > div { animation: fade .6s var(--ease) backwards; }
-.teams-stage ol.is-on li:nth-child(2) :is(.glyph, div) { animation-delay: .16s; }
-.teams-stage ol.is-on li:nth-child(3) :is(.glyph, div) { animation-delay: .32s; }
 @keyframes pop { from { opacity: 0; transform: scale(.3) rotate(-24deg); } }
-.teams-wire { position: absolute; left: calc(var(--pad) + 67px); top: 16.6%; bottom: 16.6%; width: 2px; background: var(--line-2); }
-.teams-wire i { position: absolute; z-index: 2; inset: 0; animation: down 1.5s cubic-bezier(.6, 0, .2, 1) both; }
-.teams-wire i::before { content: ''; position: absolute; left: -6px; top: -7px; width: 14px; height: 14px; border-radius: 30%; background: var(--ember); }
-@keyframes down { from { transform: none; } to { transform: translateY(100%); } }
 
 /* ----- Board ----- */
 .bd { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(64px, 8.5vw, 128px)); }
@@ -357,10 +350,6 @@ ol.day-track { position: relative; grid-column: 1 / -1; display: grid; grid-temp
 .meet-flat b { font: 500 clamp(40px, 8vw, 96px)/.95 var(--display); letter-spacing: -.04em; }
 
 /* ----- Steps ----- */
-ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(64px, 8.5vw, 128px)); }
-.steps li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 64px; align-items: center; gap: 12px 40px; padding: clamp(24px, 2.8vw, 40px) var(--pad); border-top: 1px solid var(--line); }
-.steps h3 { font: 500 clamp(28px, 3.9vw, 58px)/1 var(--display); letter-spacing: -.042em; color: var(--ink); }
-.steps p { max-width: 24em; color: var(--ink-2); }
 
 /* ----- Ledger: names and what they mean ----- */
 .ledger { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px clamp(32px, 6vw, 96px); }
@@ -371,6 +360,11 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 .ledger dt { display: grid; justify-items: start; align-content: start; gap: 8px; font: 500 21px/1.25 var(--display); letter-spacing: -.02em; color: var(--ink); }
 .ledger dd { color: var(--ink-2); text-wrap: pretty; }
 .ledger code { padding: 2px 9px; border: 0; border-radius: 8px; background: var(--ink); color: #ffd9bb; font: 500 14px/22px var(--font-family-code); letter-spacing: 0; }
+
+/* Guides: the help articles that go with a page, on the ledger's lines */
+.site ul.guides { padding: 0; list-style: none; border-bottom: 1px solid var(--line-2); }
+.guides a { display: block; padding: 20px 0; border-top: 1px solid var(--line-2); font: 500 21px/1.25 var(--display); letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+.guides a:hover { color: #b8341c; }
 
 /* ----- Recordings: a small cinema after dark ----- */
 .band.is-night { background: var(--night); border-color: var(--night); color: #fff3e8; }
@@ -413,9 +407,11 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 @keyframes say { from { opacity: 0; transform: translateY(16px) scale(.92); } }
 .meetbot-copy { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; padding-top: clamp(48px, 6vw, 96px); border-left: 1px solid var(--line); }
 .meetbot-copy > :is(.t2, .lede) { padding-inline: var(--pad); }
-.meetbot-copy button { position: relative; width: 100%; padding: 22px var(--pad); border-top: 1px solid var(--line); text-align: start; font: 500 clamp(22px, 2vw, 29px)/1.15 var(--display); letter-spacing: -.028em; color: #8c766a; transition: color .25s, background-color .25s, padding .45s var(--ease); }
+.meetbot-copy button { position: relative; width: 100%; padding: 22px var(--pad); border-top: 1px solid var(--line); text-align: start; font: 500 clamp(22px, 2vw, 29px)/1.15 var(--display); letter-spacing: -.028em; color: #7d675c; transition: color .25s, background-color .25s; }
+.meetbot-copy button > span { display: block; transition: transform .45s var(--ease); }
 .meetbot-copy button:hover { color: var(--ink); }
-.meetbot-copy button[aria-pressed='true'] { padding-left: calc(var(--pad) + 26px); color: var(--ink); background: var(--sand); }
+.meetbot-copy button[aria-pressed='true'] { color: var(--ink); background: var(--sand); }
+.meetbot-copy button[aria-pressed='true'] > span { transform: translateX(26px); }
 .meetbot-copy button[aria-pressed='true']::before { content: ''; position: absolute; left: var(--pad); top: 50%; width: 13px; height: 13px; margin-top: -6px; border-radius: 30%; background: var(--ember); }
 .scene3d:has(.nx-bot) { --u: 3px; display: grid; place-items: center; opacity: 1; }
 .mascot.is-solid { gap: 0; width: clamp(280px, 34vw, 500px); margin-block: -32px; }
@@ -474,9 +470,6 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 .moves.is-grid article { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
 .moves.is-grid article:nth-child(even) { border-left: 1px solid var(--line); }
 .moves.is-grid .moves-copy { align-content: start; }
-ul.points { display: grid; gap: 6px; margin-top: 8px; }
-.points li { position: relative; padding-left: 22px; font-size: 15px; }
-.points li::before { content: ''; position: absolute; left: 0; top: 7px; width: 9px; height: 9px; border-radius: 30%; background: var(--ember); }
 .lost > .col { padding-top: clamp(40px, 6vw, 80px); }
 .lost-word { position: relative; height: clamp(150px, 26vw, 340px); }
 .lost .page-copy { padding-inline: 0; }
@@ -534,12 +527,8 @@ ul.points { display: grid; gap: 6px; margin-top: 8px; }
   .hero-tabs button { min-height: 52px; padding: 0 4px; text-align: center; font-size: 14px; }
   .hero-tabs button[aria-pressed='true']::before { left: 50%; top: -5px; margin: 0 0 0 -4px; }
   .home-body { height: 392px; }
-  .steps li { grid-template-columns: minmax(0, 1fr) 48px; } .steps .glyph { grid-area: 1 / 2 / span 2; width: 48px; height: 48px; }
   .ledger { grid-template-columns: minmax(0, 1fr); } .ledger-head { position: static; }
   .ledger dl > div { grid-template-columns: minmax(0, 1fr); }
-  .teams-stage li { grid-template-columns: 88px minmax(0, 1fr); min-height: 0; padding-block: 24px; }
-  .teams-node { width: 88px; padding-block: 10px; } .teams-node .glyph { width: 60px; height: 60px; }
-  .teams-wire { left: calc(var(--pad) + 43px); }
   .bd-head { align-items: end; } .bd-mark { width: 84px; } .bd-score { font-size: 14px; }
   .meet-head { display: grid; } .meet-head > div { width: auto; } .meet-head .lede { min-height: 0; }
   .bd-cols { grid-template-columns: minmax(0, 1fr); }
@@ -566,5 +555,5 @@ ul.points { display: grid; gap: 6px; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cookie-bar { animation: none; }
-  .rise > span, .fade, .nx-bot, .nx-arm, .nx-leg, .teams-wire i { animation: none !important; }
+  .rise > span, .fade, .nx-bot, .nx-arm, .nx-leg { animation: none !important; }
 }

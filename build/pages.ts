@@ -3,8 +3,13 @@
 // check them (src/pages.test.ts); build/plugin.ts writes the files.
 import { ARTICLES, CATEGORIES, articleBySlug, type Block } from '../src/help.ts';
 import { pageMeta, type PageMeta } from '../src/meta.ts';
-import { MORE, PAGES } from '../src/routes.ts';
-import { CHANGES, PRICING, SECURITY, TEMPLATES, type Row } from '../src/more.ts';
+import { MORE, PAGES, routeFrom, type FeatureRoute, type WorkspaceRoute } from '../src/routes.ts';
+import { CHANGES, OPENINGS, PRICING, SECURITY, TEMPLATES, type Row, type Template } from '../src/more.ts';
+import { FACTS_TITLE, FEATURE_PAGES, STEPS_TITLE } from '../src/features.ts';
+import { GUIDES, GUIDES_TITLE, productPageOf } from '../src/guides.ts';
+import * as HOME from '../src/home.ts';
+import { RECIPES } from '../src/recipes.ts';
+import { WORKSPACE_PAGES } from '../src/workspacePages.ts';
 
 export const escapeHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -36,6 +41,38 @@ export function siteOrigin(env: Record<string, string | undefined>): string {
   return url.origin;
 }
 
+// Search Console and Bing prove who owns a site with a tag on its home page. The other ways do not work here: pages.dev
+// has no DNS to edit, a verification file is redirected to its address without .html, and the Google tag waits for consent.
+export function ownerTags(env: Record<string, string | undefined>): string {
+  return ([['google-site-verification', env.GOOGLE_SITE_VERIFICATION], ['msvalidate.01', env.BING_SITE_VERIFICATION]] as const)
+    .flatMap(([name, token]) => (token?.trim() ? [`<meta name="${name}" content="${escapeHtml(token.trim())}" />`] : [])).join('\n    ');
+}
+
+// What the page is, for search engines (schema.org). Only facts the pages state: no ratings, no invented dates.
+export function structuredData(path: string, origin: string): object | null {
+  const { canonical, description } = metaAt(path);
+  if (!origin || !canonical) return null;
+  const home = `${origin}/`, org = { '@id': `${home}#organization` };
+  const app = {
+    '@type': 'WebApplication', '@id': `${home}#app`, name: 'Relay', url: home, description: metaAt('/').description,
+    applicationCategory: 'BusinessApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
+    featureList: PAGES.filter((p) => p.route !== 'help').map((p) => `${p.label}: ${p.blurb}`),
+    image: `${origin}/og.png`, screenshot: `${origin}/video/chat.webp`,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: org,
+  };
+  if (path === '/') return { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Organization', ...org, name: 'Relay', url: home, logo: `${origin}/apple-touch-icon.png` },
+    { '@type': 'WebSite', '@id': `${home}#website`, name: 'Relay', url: home, description, inLanguage: 'en', publisher: org },
+    app,
+  ] };
+  const article = articleBySlug(slugOf(path));
+  const trail: [string, string][] = [['Relay', '/']];
+  if (article) trail.push(['Help center', '/help'], [article.title, canonical]);
+  else trail.push([[...PAGES, ...MORE].find((p) => p.path === canonical)!.label, canonical]);
+  const crumbs = { '@type': 'BreadcrumbList', itemListElement: trail.map(([name, to], k) => ({ '@type': 'ListItem', position: k + 1, name, item: origin + to })) };
+  return { '@context': 'https://schema.org', '@graph': path === '/pricing' ? [crumbs, app] : [crumbs] };
+}
+
 export function headTags(path: string, origin: string): string {
   const m = metaAt(path);
   const meta = (attr: 'name' | 'property', key: string, content: string) => `<meta ${attr}="${key}" content="${escapeHtml(content)}" />`;
@@ -56,6 +93,10 @@ export function headTags(path: string, origin: string): string {
   );
   // Title, description and image fall back to the og: tags above.
   tags.push(meta('name', 'twitter:card', origin ? 'summary_large_image' : 'summary'));
+  // Data, not a script: browsers never run it, so the Content-Security-Policy has nothing to refuse. "<" is written as an
+  // escape so that no text can close the tag.
+  const data = structuredData(path, origin);
+  if (data) tags.push(`<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`);
   return tags.join('\n    ');
 }
 
@@ -70,21 +111,73 @@ const block = (b: Block): string =>
   : 'ul' in b ? list('ul', b.ul.map(inline))
   : list('ol', b.ol.map(inline));
 
+const h2 = (text: string) => `<h2>${escapeHtml(text)}</h2>`;
+const h3 = (text: string) => `<h3>${escapeHtml(text)}</h3>`;
+const p = (text: string) => (text ? `<p>${escapeHtml(text)}</p>` : '');
 const rows = (items: Row[]) => list('ul', items.map((r) => `${escapeHtml(r.title)}: ${escapeHtml(r.text)}`));
+
+const guides = (path: string) => `${h2(GUIDES_TITLE)}${list('ul', GUIDES[path].map(([slug, title]) => link(`/help/${slug}`, title)))}`;
+
+function template(t: Template): string {
+  const inside = t.kind === 'page' ? t.lines.map(([, text]) => text)
+    : t.kind === 'table' ? t.columns
+    : t.kind === 'pipeline' ? t.stages.map((s) => `${s.name}: ${s.checks.join(', ')}`)
+    : [`${t.when}: ${t.reply}`, ...(t.also ? [t.also.join(': ')] : [])];
+  return `${h3(t.name)}${p(t.text)}${list('ul', inside.map(escapeHtml))}`;
+}
+
+function featurePage(route: FeatureRoute): string {
+  const def = FEATURE_PAGES[route], [title, text] = FACTS_TITLE[route];
+  return `${h2(STEPS_TITLE[route])}${def.details.map((d) => h3(d.title) + p(d.text)).join('')}${h2(title)}${p(text)}${def.facts ? rows(def.facts) : route === 'workflows' ? rows(RECIPES.map((r) => ({ title: r.name, text: `${r.when}. ${r.reply}` }))) : ''}`;
+}
+
+function workspacePage(route: WorkspaceRoute): string {
+  const def = WORKSPACE_PAGES[route], isLead = (f: Row) => def.lead.includes(f.title);
+  return `${p(def.start.map((s) => (typeof s === 'string' ? s : 'key' in s ? s.key : '')).join('').replace(/ {2,}/g, ' '))}${h2(def.leadTitle)}${rows(def.facts.filter(isLead))}${h2(def.restTitle)}${rows(def.facts.filter((f) => !isLead(f)))}`;
+}
+
+const homePage = () => [
+  h2('What is in Relay'), list('ul', PAGES.map((x) => `${link(x.path, x.label)}: ${escapeHtml(x.blurb)}`)),
+  h2(HOME.DAY_TITLE), ...HOME.HOURS.map((h) => h3(h.title) + p(h.text)),
+  h2(HOME.TEAMS_TITLE), ...HOME.TEAMS.map((t) => h3(t.team) + rows(t.rows.map((r) => ({ title: r.label, text: r.text })))),
+  h2(HOME.STEPS_TITLE), p(HOME.STEPS_TEXT), list('ol', Object.values(HOME.STEPS).map((x) => `${escapeHtml(x.title)}: ${escapeHtml(x.text)}`)),
+].join('');
 
 function content(path: string): string {
   const article = articleBySlug(slugOf(path));
-  if (article) return article.body.map(block).join('');
-  if (path === '/') return `<h2>What is in Relay</h2>${list('ul', PAGES.map((p) => `${link(p.path, p.label)}: ${escapeHtml(p.blurb)}`))}`;
-  if (path === '/help') return CATEGORIES.map((c) => `<h2>${escapeHtml(c.label)}</h2><p>${escapeHtml(c.blurb)}</p>${
-    list('ul', ARTICLES.filter((a) => a.category === c.id).map((a) => link(`/help/${a.slug}`, a.title)))}`).join('');
-  if (path === '/templates') return TEMPLATES.map((g) => `<h2>${escapeHtml(g.group)}</h2>${rows(g.items.map((t) => ({ title: t.name, text: t.text })))}`).join('');
-  if (path === '/pricing') return `<h2>What is included</h2>${rows(PRICING.included)}<h2>Questions</h2>${rows(PRICING.questions)}`;
-  if (path === '/security') return SECURITY.map((s) => `<h2>${escapeHtml(s.title)}</h2>${rows(s.rows)}`).join('');
-  if (path === '/changelog') return CHANGES.map((m) => `<h2>${escapeHtml(m.month)}</h2>${rows(m.items)}`).join('');
-  if (path === '/reset') return '<p>Turn on JavaScript, then open the link from your email again.</p>';
-  if (path === '/404') return `<p>The link may be old, or a letter may be missing. ${link('/', 'Go to the home page')} or ${link('/help', 'search the help center')}.</p>`;
-  return '';
+  if (article) {
+    const product = productPageOf(article.slug);
+    return article.body.map(block).join('') + (product ? `<p>See it in use on the ${link(product.path, `${product.label} page`)}.</p>` : '');
+  }
+  const route = routeFrom(path);
+  switch (route) {
+    case 'home': return homePage();
+    case 'overview': case 'huddles': case 'workflows': case 'search': return featurePage(route) + guides(path);
+    case 'docs': case 'projects': return workspacePage(route) + guides(path);
+    case 'help': return CATEGORIES.map((c) => `${h2(c.label)}${p(c.blurb)}${list('ul', ARTICLES.filter((a) => a.category === c.id).map((a) => link(`/help/${a.slug}`, a.title)))}`).join('');
+    case 'templates': return TEMPLATES.map((g) => `${h2(g.group)}${p(g.note)}${g.items.map(template).join('')}`).join('');
+    case 'pricing': return `${rows(PRICING.included)}${h2('Before you ask')}${rows(PRICING.questions)}`;
+    case 'security': return SECURITY.map((x) => `${h2(x.title)}${p(x.text)}${rows(x.rows)}`).join('') + guides(path);
+    case 'changelog': return CHANGES.map((m) => `${h2(m.month)}${rows(m.items)}`).join('');
+    case 'reset': return '<p>Turn on JavaScript, then open the link from your email again.</p>';
+    case 'notfound': return `<p>The link may be old, or a letter may be missing. ${link('/', 'Go to the home page')} or ${link('/help', 'search the help center')}.</p>`;
+  }
+}
+
+// The words a page opens with: the same ones its component shows.
+function opening(path: string): { kicker?: string; title: string | string[]; lede: string } {
+  const article = articleBySlug(slugOf(path));
+  if (article) return { title: article.title, lede: article.summary };
+  const route = routeFrom(path);
+  switch (route) {
+    case 'home': return HOME.HERO;
+    case 'overview': case 'huddles': case 'workflows': case 'search': return { ...FEATURE_PAGES[route], kicker: FEATURE_PAGES[route].eyebrow };
+    case 'docs': case 'projects': return { ...WORKSPACE_PAGES[route], kicker: WORKSPACE_PAGES[route].eyebrow };
+    case 'templates': case 'pricing': case 'security': case 'changelog': return OPENINGS[route];
+    case 'help': return { kicker: 'Help center', title: 'What are you stuck on?', lede: `${ARTICLES.length} short guides, from signing in to deleting your account` };
+    case 'reset': return { title: 'Reset your password', lede: metaAt(path).description };
+    case 'notfound': return { title: 'Page not found', lede: metaAt(path).description };
+  }
 }
 
 // boot.js marks <html> with data-theme before the page paints, so with JavaScript this version is never seen;
@@ -93,8 +186,8 @@ const STATIC_STYLE = `<style>
       html[data-theme] #static { display: none; }
       #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, system-ui, sans-serif; color: #1d1210; background: #fffbf6; }
       #static > * { max-width: 680px; margin-inline: auto; }
-      #static :is(h1, h2) { font-family: 'Familjen Grotesk', system-ui, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
-      #static h1 { font-size: 48px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; }
+      #static :is(h1, h2, h3) { font-family: 'Familjen Grotesk', system-ui, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
+      #static h1 { font-size: 48px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; } #static h3 { font-size: 21px; margin: 24px 0 4px; }
       #static nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 12px; border-bottom: 1px solid #eadfd3; } #static nav a { padding-block: 8px; }
       #static a { color: inherit; } #static li { margin-block: 4px; }
       #static :is(ul, ol) { padding-inline-start: 24px; } #static ul { list-style: disc; } #static ol { list-style: decimal; }
@@ -102,18 +195,18 @@ const STATIC_STYLE = `<style>
     </style>`;
 
 export const staticBody = (path: string): string => {
-  const m = metaAt(path);
-  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...[...PAGES, ...MORE].map((p) => link(p.path, p.label))].join('')}</nav><main><h1>${escapeHtml(m.heading)}</h1><p>${escapeHtml(m.description)}</p>${content(path)}</main></div>`;
+  const o = opening(path);
+  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...[...PAGES, ...MORE].map((p) => link(p.path, p.label))].join('')}</nav><main>${p(o.kicker ?? '')}<h1>${escapeHtml([o.title].flat().join(' '))}</h1>${p(o.lede)}${content(path)}</main></div>`;
 };
 
 // `shell` is the built index.html. Its marker and empty root are where a page's own parts go.
 export const HEAD_MARK = '<!--page-head-->';
 const ROOT = '<div id="root"></div>';
-export function renderPage(shell: string, path: string, origin: string): string {
+export function renderPage(shell: string, path: string, origin: string, owner = ''): string {
   if (shell.split(HEAD_MARK).length !== 2 || shell.split(ROOT).length !== 2) throw new Error(`index.html must contain ${HEAD_MARK} and ${ROOT} once each`);
   // Replacement functions, because "$&" in the text would mean something in a replacement string.
   return shell
-    .replace(HEAD_MARK, () => `${headTags(path, origin)}\n    ${STATIC_STYLE}`)
+    .replace(HEAD_MARK, () => [headTags(path, origin), path === '/' ? owner : '', STATIC_STYLE].filter(Boolean).join('\n    '))
     .replace(ROOT, () => `<div id="root">${staticBody(path)}</div>`);
 }
 

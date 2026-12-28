@@ -2,13 +2,16 @@
 // plain-text versions the build writes (build/pages.ts) share it. Every line describes something the app ships.
 // The template names, headings, stages and replies are the app's own (its templates.ts, pipelineTemplates.ts and premium.ts).
 
+import { RECIPES, type Recipe } from './recipes.ts';
+import type { MoreRoute } from './routes.ts';
+
 /** One line of a page template: a heading, a to-do, a bullet, a callout or a line of text. */
 export type Line = [kind: 'h' | 'todo' | 'bullet' | 'callout' | 'text', text: string];
 export type Template = { name: string; text: string } & (
   | { kind: 'page'; lines: Line[] }
   | { kind: 'table'; columns: string[]; rows: string[][] }
   | { kind: 'pipeline'; stages: { name: string; checks: string[] }[] }
-  | { kind: 'workflow'; when: string; reply: string; also?: [when: string, reply: string] }
+  | Omit<Recipe, 'name' | 'text'>
 );
 
 export const TEMPLATES: { group: string; note: string; items: Template[] }[] = [
@@ -32,13 +35,16 @@ export const TEMPLATES: { group: string; note: string; items: Template[] }[] = [
     { kind: 'pipeline', name: 'Sales to onboarding', text: 'A closed deal handed to the people who set the customer up.', stages: [{ name: 'Closed deal', checks: ['Contract signed', 'Handoff notes'] }, { name: 'Kickoff', checks: ['Kickoff call held'] }, { name: 'Setup', checks: ['Accounts created', 'Data imported'] }, { name: 'Live', checks: ['Customer confirmed'] }] },
     { kind: 'pipeline', name: 'Hiring', text: 'From the role being opened to the new person’s first week.', stages: [{ name: 'Sourcing', checks: ['Role described', 'Posted'] }, { name: 'Interviews', checks: ['Interviews done', 'Feedback in'] }, { name: 'Offer', checks: ['Offer approved', 'Offer accepted'] }, { name: 'Onboarding', checks: ['Accounts ready', 'Buddy assigned'] }] },
   ] },
-  { group: 'Workflows', note: 'Start from these in Workflows, then change the words.', items: [
-    { kind: 'workflow', name: 'Daily standup', text: 'Weekdays at 9:30, in the channel you choose.', when: 'Weekdays at 9:30', reply: 'Standup time! Reply in this thread: what did you do yesterday, what are you doing today, anything blocking you?' },
-    { kind: 'workflow', name: 'Incident triage', text: 'A keyword opens the incident, and sev1 escalates it.', when: '!incident', reply: 'Incident logged. Post impact, start time, and owner in this thread.', also: ['!incident sev1', 'SEV1 declared. Page the on-call now and open a huddle in this channel.'] },
-    { kind: 'workflow', name: 'IT help desk', text: 'Answers the common question before a person has to.', when: '!it', reply: 'Thanks, IT will pick this up. Include your device and what you tried.', also: ['!it password', 'For password resets, use the self-service portal, then reply here if it fails.'] },
-    { kind: 'workflow', name: 'Celebrate wins', text: 'Gives good news a place to land.', when: '!win', reply: 'Nice work! Tell us what you shipped in this thread so the team can cheer.' },
-  ] },
+  { group: 'Workflows', note: 'Start from these in Workflows, then change the words.', items: RECIPES },
 ];
+
+/** The words each of these pages opens with. */
+export const OPENINGS: Record<MoreRoute, { kicker: string; title: [string, string] | string; lede: string }> = {
+  templates: { kicker: 'Templates', title: ['The headings are', 'already written'], lede: 'Pages, databases, pipelines and workflows that come with Relay. Pick one to see what is inside.' },
+  pricing: { kicker: '', title: 'Relay is free for the whole team', lede: 'One plan with every feature on. No seat limits, and nothing held back behind an upgrade.' },
+  security: { kicker: 'Security and privacy', title: ['Know who', 'sees what'], lede: 'Plain answers about your messages, what admins can do, and what happens to your data when you leave.' },
+  changelog: { kicker: 'What’s new', title: 'Relay, lately', lede: 'The changes you would notice, newest first.' },
+};
 
 export interface Row { title: string; text: string }
 

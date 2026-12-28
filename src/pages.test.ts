@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FILES, HEAD_MARK, INDEXED, escapeHtml, headTags, metaAt, renderPage, robots, siteOrigin, sitemap, staticBody } from '../build/pages.ts';
+import { FILES, HEAD_MARK, INDEXED, escapeHtml, headTags, metaAt, ownerTags, renderPage, robots, siteOrigin, sitemap, staticBody, structuredData } from '../build/pages.ts';
 import { ARTICLES } from './help.ts';
 import { MORE, PAGES, routeFrom } from './routes.ts';
 
@@ -21,7 +21,8 @@ test('every page has its own title and description, short enough to show whole',
   for (const p of INDEXED) {
     assert.equal(metaAt(p).canonical, p);
     assert.ok(metaAt(p).description.length <= 170, p);
-    assert.ok(metaAt(p).title.length <= 80, p);
+    assert.ok(metaAt(p).title.length <= 65, p);
+    assert.match(metaAt(p).title, /Relay/, p);
   }
 });
 
@@ -63,9 +64,40 @@ test('the site address comes from SITE_URL, then Vercel, and a wrong one stops t
 test('text is escaped wherever it lands', () => {
   assert.equal(escapeHtml(`<a href="x" title='y'>&`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;');
   // The tags in the page are only the ones build/pages.ts writes; anything from the copy would add to them.
-  const written = new Set(['a', 'code', 'div', 'h1', 'h2', 'li', 'main', 'nav', 'ol', 'p', 'ul']);
+  const written = new Set(['a', 'code', 'div', 'h1', 'h2', 'h3', 'li', 'main', 'nav', 'ol', 'p', 'ul']);
   for (const p of INDEXED) for (const [, tag] of staticBody(p).matchAll(/<\/?([a-z0-9]+)/gi)) assert.ok(written.has(tag), `${p}: <${tag}>`);
   assert.match(headTags('/', ORIGIN), /Relay puts your team&#39;s chat/);
+});
+
+test('every page carries its own words without JavaScript, not only a heading and a sentence', () => {
+  for (const p of [...PAGES, ...MORE].map((x) => x.path).concat('/')) {
+    const text = staticBody(p).replace(/<nav[\s\S]*?<\/nav>/, '').replace(/<[^>]+>/g, ' ');
+    assert.ok(text.split(/\s+/).length > 150, `${p}: ${text.split(/\s+/).length} words`);
+  }
+  assert.match(staticBody('/huddles'), /<h1>Talk it through without leaving the channel<\/h1>/);
+  assert.match(staticBody('/huddles'), /<a href="\/help\/huddles">/);
+  assert.match(staticBody('/help/huddles'), /<a href="\/huddles">Huddles page<\/a>/);
+});
+
+test('structured data names the site on the home page and the trail everywhere else', () => {
+  const graph = (p: string) => (structuredData(p, ORIGIN) as { '@graph': Record<string, unknown>[] })['@graph'];
+  assert.deepEqual(graph('/').map((x) => x['@type']), ['Organization', 'WebSite', 'WebApplication']);
+  assert.deepEqual(graph('/pricing').map((x) => x['@type']), ['BreadcrumbList', 'WebApplication']);
+  assert.deepEqual((graph('/help/roles')[0].itemListElement as { name: string; item: string }[]).map((x) => [x.name, x.item]),
+    [['Relay', ORIGIN + '/'], ['Help center', ORIGIN + '/help'], ['Roles and permissions', ORIGIN + '/help/roles']]);
+  for (const p of INDEXED) {
+    const [, json] = /<script type="application\/ld\+json">([^<]+)<\/script>/.exec(headTags(p, ORIGIN))!;
+    assert.deepEqual(JSON.parse(json), structuredData(p, ORIGIN), p);
+  }
+  for (const p of ['/reset', '/404', '/help/no-such-article']) assert.equal(structuredData(p, ORIGIN), null, p);
+  assert.equal(structuredData('/', ''), null);
+});
+
+test('ownership tags go on the home page only, and only when a code is set', () => {
+  assert.equal(ownerTags({ GOOGLE_SITE_VERIFICATION: ' ' }), '');
+  const owner = ownerTags({ GOOGLE_SITE_VERIFICATION: 'abc', BING_SITE_VERIFICATION: 'd"e' });
+  assert.match(renderPage(shell, '/', ORIGIN, owner), /name="google-site-verification" content="abc"[\s\S]*name="msvalidate\.01" content="d&quot;e"/);
+  assert.doesNotMatch(renderPage(shell, '/docs', ORIGIN, owner), /verification|msvalidate/);
 });
 
 test('help articles carry their whole text, with code marked up', () => {

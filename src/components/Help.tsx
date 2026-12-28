@@ -4,6 +4,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { ARTICLES, CATEGORIES, articleBySlug, closestArticles, findArticles, headingId, headingsOf, markWords, neighbours, queryWords, type Block, type SearchHit } from '../help.ts';
+import { productPageOf } from '../guides.ts';
 import { Icon } from './Icon.tsx';
 import { navigate, scrollToHash } from '../navigation.ts';
 import { PageHero } from './PageParts.tsx';
@@ -93,7 +94,7 @@ function HelpSearch({ query, onQuery, children }: { query: string; onQuery: (q: 
     <div className="help-search" ref={root} role="search" onKeyDown={onKey}>
       <div className="help-field">
         <Icon n="search" size={22} />
-        <input ref={input} type="text" enterKeyHint="search" autoComplete="off" spellCheck={false} aria-label="Search the help center" aria-describedby="help-keys" placeholder="What do you need help with?" value={query} onChange={(e) => onQuery(e.target.value)} />
+        <input ref={input} type="text" enterKeyHint="search" autoComplete="off" spellCheck={false} aria-label="Search the help center" aria-describedby="help-keys" placeholder="Search the guides" value={query} onChange={(e) => onQuery(e.target.value)} />
         {query ? <button type="button" onClick={() => pick('')} aria-label="Clear search"><Icon n="x" size={18} /></button> : <kbd aria-hidden>/</kbd>}
       </div>
       <span id="help-keys" hidden>Press Enter to open the first result, or the arrow keys to move through the results.</span>
@@ -143,6 +144,7 @@ export function HelpPage({ onGetStarted, signedIn }: { go: (r: Route) => void; o
   const category = article && CATEGORIES.find((c) => c.id === article.category);
   const siblings = article ? ARTICLES.filter((a) => a.category === article.category) : [];
   const headings = article ? headingsOf(article) : [];
+  const product = article && productPageOf(article.slug);
   const around = article ? neighbours(article) : {};
   const guesses = useMemo(() => (missing ? closestArticles(slug.replace(/[^a-z0-9]+/gi, ' ')) : []), [missing, slug]);
 
@@ -165,6 +167,7 @@ export function HelpPage({ onGetStarted, signedIn }: { go: (r: Route) => void; o
                 <nav className="help-toc" aria-label="On this page"><span>On this page</span>{headings.map((h) => <a key={h.id} href={`#${h.id}`}>{h.text}</a>)}</nav>
               )}
               <Blocks blocks={article.body} />
+              {product && <Text as="p" display="block">See it in use on the <a href={product.path}>{product.label} page</a>.</Text>}
               {(around.prev || around.next) && (
                 <nav className="help-around" aria-label={`More in ${category?.label}`}>
                   {around.prev && <a href={hrefOf(around.prev.slug)}><small><Icon n="back" size={14} /> Previous</small>{around.prev.title}</a>}
@@ -189,7 +192,7 @@ export function HelpPage({ onGetStarted, signedIn }: { go: (r: Route) => void; o
         </>
       ) : (
         <>
-          <PageHero kicker="Help center" title="How can we help?" lede={`${ARTICLES.length} short guides, from signing in to deleting your account`} glyph="help" />
+          <PageHero kicker="Help center" title="What are you stuck on?" lede={`${ARTICLES.length} short guides, from signing in to deleting your account`} glyph="help" />
           <Band>
             <div className="help-body"><HelpSearch query={query} onQuery={search}>
               <div className="help-index">

@@ -13,6 +13,7 @@ import { MeltCanvas } from '../melt/MeltCanvas.tsx';
 import { wordScene } from '../melt/scenes.ts';
 import type { GlyphName } from '../melt/glyphs.ts';
 import { navigate, useArrival } from '../navigation.ts';
+import { onScroll, scrollerOf } from '../scroll.ts';
 import { FOOTER, PAGES, pathOf, type Route } from '../routes.ts';
 
 export { PAGES, pathOf, type FeatureRoute, type Route, type WorkspaceRoute } from '../routes.ts';
@@ -42,6 +43,20 @@ const FEATURES = PAGES.filter((p) => p.route !== 'help');
 export const PAGE_GLYPHS: Record<(typeof PAGES)[number]['route'], GlyphName> = {
   overview: 'chat', docs: 'docs', projects: 'tasks', huddles: 'huddle', workflows: 'bolt', search: 'search', help: 'help',
 };
+
+// How far down the page you are: a line along the nav's rule, and the pixel that draws it.
+function Reading() {
+  const line = useRef<HTMLSpanElement>(null), dot = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const page = document.querySelector('.site-page'), main = page && scrollerOf(page);
+    if (!main) return;
+    return onScroll(main, (v) => (v.room > 0 ? v.y / v.room : 0), (read) => {
+      line.current!.style.transform = `scaleX(${read})`;
+      dot.current!.style.transform = `translateX(calc(${read} * (100% - 9px)))`;
+    });
+  }, []);
+  return <div className="nav-read" aria-hidden><span ref={line} /><i ref={dot} /></div>;
+}
 
 // The bar is ruled into cells like the page below it. "Product" opens a sheet of the feature pages; on a phone one
 // menu button holds everything.
@@ -87,7 +102,7 @@ function SiteNav({ route, onGetStarted, signedIn }: { route: Route; onGetStarted
         <button type="button" className="nav-cell nav-start" onClick={onGetStarted}><span>{signedIn ? 'Open Relay' : 'Get started'}</span></button>
         <button type="button" ref={burger} className="nav-cell nav-burger" aria-expanded={open} aria-controls="nav-sheet" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}><i /><i /></button>
       </div>
-      <div className="nav-read" aria-hidden><i /></div>
+      <Reading />
       <div className="nav-sheet" id="nav-sheet" inert={!open} onPointerEnter={(e) => { if (mouse(e)) stay(); }} onPointerLeave={(e) => { if (mouse(e)) leave(); }}>
         <div className="nav-sheet-in">
           {FEATURES.map((p, i) => (
@@ -156,19 +171,6 @@ export function Closing({ title, text, say, next, onGetStarted }: { title: strin
 // script loads.
 export function SiteFrame({ route, onGetStarted, signedIn, footer = true, busy = false, children }: { route: Route; onGetStarted?: () => void; signedIn?: boolean; footer?: boolean; busy?: boolean; children: ReactNode }) {
   useArrival(busy);
-  // How far down the page you are, for the pixel that runs along the nav's rule.
-  useEffect(() => {
-    const host = document.querySelector<HTMLElement>('.site'), main = document.querySelector('.site-page')?.closest<HTMLElement>('.astryx-layout-content');
-    if (!host || !main) return;
-    const on = () => {
-      const room = main.scrollHeight - main.clientHeight;
-      host.style.setProperty('--read', String(room > 0 ? main.scrollTop / room : 0));
-    };
-    on();
-    main.addEventListener('scroll', on, { passive: true });
-    window.addEventListener('resize', on);
-    return () => { main.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
-  }, []);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode="light">
       <AppShell className="site" height="fill" variant="surface" mobileNav={false}

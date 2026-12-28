@@ -6,9 +6,11 @@
 .tp-list { padding: 32px 0 40px; }
 .tp-list > div + div { margin-top: 24px; }
 .tp-list h2 { padding: 0 var(--pad); margin-bottom: 6px !important; font: 500 15px/28px var(--font-family-body); color: var(--ink-2); }
-.tp-list button { position: relative; display: block; width: 100%; min-height: 40px; padding: 6px var(--pad); text-align: start; font: 500 19px/1.3 var(--display); letter-spacing: -.015em; color: var(--ink); transition: background-color .2s, padding-left .4s var(--ease); }
+.tp-list button { position: relative; display: block; width: 100%; min-height: 40px; padding: 6px var(--pad); text-align: start; font: 500 19px/1.3 var(--display); letter-spacing: -.015em; color: var(--ink); transition: background-color .2s; }
+.tp-list button > span { display: block; transition: transform .4s var(--ease); }
 .tp-list button:hover { background: var(--sand); }
-.tp-list button[aria-pressed='true'] { background: var(--sand-2); padding-left: calc(var(--pad) + 18px); }
+.tp-list button[aria-pressed='true'] { background: var(--sand-2); }
+.tp-list button[aria-pressed='true'] > span { transform: translateX(18px); }
 .tp-list button[aria-pressed='true']::before { content: ''; position: absolute; left: var(--pad); top: 50%; width: 9px; height: 9px; margin-top: -5px; border-radius: 30%; background: var(--ember); }
 .tp-stage { display: grid; align-content: start; gap: 24px; padding: clamp(24px, 4vw, 56px); border-left: 1px solid var(--line); background: linear-gradient(180deg, #ffe6d1, var(--sand)); scroll-margin: 72px; }
 .tp-about { max-width: 36em; color: #59433a; } .tp-about b { font-weight: 500; color: var(--ink); }

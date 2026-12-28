@@ -9,13 +9,13 @@
       "source": "/",
       "has": [{ "type": "host", "value": "relay-landing-page-five.vercel.app" }],
       "destination": "https://relayhq.pages.dev/",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "relay-landing-page-five.vercel.app" }],
       "destination": "https://relayhq.pages.dev/:path*",
-      "permanent": false
+      "permanent": true
     }
   ],
   "headers": [

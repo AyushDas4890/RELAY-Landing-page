@@ -2,11 +2,12 @@
 // down, tumbles and settles, then every block climbs back turned round: the back of the wall is the thread that
 // replaces the meeting.
 import {
-  AmbientLight, CanvasTexture, DirectionalLight, Euler, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane,
-  PlaneGeometry, Quaternion, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferAttribute,
+  AmbientLight, DirectionalLight, Euler, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane,
+  PlaneGeometry, Quaternion, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer, BufferAttribute, BufferGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Scene3D } from './SceneCanvas.tsx';
+import { pixelRatio, shadowInk, warm } from './stage.ts';
 
 export type MeetingState = 'up' | 'falling' | 'thread';
 export interface MeetingControl { set(up: boolean): void; onState(s: MeetingState): void }
@@ -14,17 +15,18 @@ export interface MeetingControl { set(up: boolean): void; onState(s: MeetingStat
 const COLS = 12, ROWS = 5, FLOOR = -2.5;
 const DISPLAY = '"Familjen Grotesk", "Figtree", sans-serif', BODY = 'Figtree, sans-serif';
 
-// Both faces of the wall, drawn once as pictures; each block shows its own piece of each.
-function art(paint: (g: CanvasRenderingContext2D, w: number, h: number) => void): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 2400; c.height = 1000;
-  paint(c.getContext('2d')!, c.width, c.height);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+// Both faces of the wall and the three plain colours of the other sides, in one picture: with a single material a block
+// is one thing to draw instead of six. Each block shows its own piece of each face. The faces are painted at 2400 by
+// 1000 and scaled down to fit.
+const SHEET = { w: 1536, h: 1296, scale: 1536 / 2400, back: 648, plain: 1292 }, PLAIN = ['#ffb27c', '#ff8a48', '#e23f4c'];
+type Paint = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+function paintOn(g: CanvasRenderingContext2D, top: number, paint: Paint) {
+  g.save();
+  g.setTransform(SHEET.scale, 0, 0, SHEET.scale, 0, top);
+  paint(g, 2400, 1000);
+  g.restore();
 }
-const front = () => art((g, w, h) => {
+const front: Paint = (g, w, h) => {
   const fill = g.createLinearGradient(0, 0, 0, h);
   for (const [at, c] of [[0, '#ff8a48'], [0.35, '#fa5f31'], [0.6, '#f14344'], [1, '#d63560']] as const) fill.addColorStop(at, c);
   g.fillStyle = fill;
@@ -39,9 +41,9 @@ const front = () => art((g, w, h) => {
   if ('letterSpacing' in g) g.letterSpacing = '-11px';
   g.fillText('Weekly status', 96, 640);
   g.fillText('meeting', 96, 880);
-});
+};
 const LINES = [['Ken', 'Yesterday: export fix. Today: release notes.', '#ff8a48'], ['Maya', 'Yesterday: launch plan. Today: press kit.', '#f14344'], ['Priya', 'Today: pricing page. Blockers: none.', '#c22a55']] as const;
-const back = () => art((g, w, h) => {
+const back: Paint = (g, w, h) => {
   g.fillStyle = '#fff4e9';
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#6a574e';
@@ -63,7 +65,7 @@ const back = () => art((g, w, h) => {
     g.font = `400 70px ${BODY}`;
     g.fillText(text, 520, middle + 24);
   });
-});
+};
 
 interface Block { mesh: Mesh; home: Vector3; v: Vector3; spin: Vector3; mode: 'wall' | 'loose' | 'climb'; wait: number; facing: Quaternion }
 
@@ -72,15 +74,17 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // While the wall stands its shadow hardly moves: every second frame is enough.
+  renderer.shadowMap.autoUpdate = false;
   const scene = new Scene(), camera = new PerspectiveCamera(28, 1, 0.1, 80), wall = new Group();
   scene.add(wall);
 
   const key = new DirectionalLight('#fff3e4', 2.5);
   key.position.set(-6, 10, 9);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 34 });
-  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 6;
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
   scene.add(key, new AmbientLight('#fff0e6', 1.55));
   const floor = new Mesh(new PlaneGeometry(60, 40), new ShadowMaterial({ color: '#5a2010', opacity: 0.2 }));
   floor.rotation.x = -Math.PI / 2;
@@ -88,34 +92,44 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const faces = [front(), back()];
-  const side = ['#ffb27c', '#ff8a48', '#e23f4c'].map((color) => new MeshStandardMaterial({ color, roughness: 0.6 }));
-  const show = faces.map((map) => new MeshStandardMaterial({ map, roughness: 0.62 }));
-  // Right, left, top, bottom, front, back.
-  const skin = [side[1], side[1], side[0], side[2], show[0], show[1]];
+  const sheet = document.createElement('canvas');
+  sheet.width = SHEET.w; sheet.height = SHEET.h;
+  // Not turned over on the way in, which is the slow part of sending a picture; the blocks read it from the top down.
+  const map = new Texture();
+  map.flipY = false;
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const skin = new MeshStandardMaterial({ map, roughness: 0.62 }), ink = shadowInk(), shape = new RoundedBoxGeometry(0.985, 0.985, 0.985, 3, 0.15);
   const UPRIGHT = new Quaternion(), ROUND = new Quaternion().setFromEuler(new Euler(0, Math.PI, 0));
 
   const blocks: Block[] = Array.from({ length: COLS * ROWS }, (_, i) => {
     const c = i % COLS, r = Math.floor(i / COLS);
-    const geometry = new RoundedBoxGeometry(0.985, 0.985, 0.985, 4, 0.15);
-    const uv = geometry.attributes.uv as BufferAttribute, spot = geometry.attributes.position as BufferAttribute;
-    for (const g of geometry.groups) {
-      if (g.materialIndex === undefined || g.materialIndex < 4) continue;
-      // Taken from where each corner is, not from the box's own mapping, so letters run on across the joints. The wall
-      // turns as a whole when it comes back, so the far face reads its columns the other way.
-      const near = g.materialIndex === 4;
-      for (let k = g.start; k < g.start + g.count; k++) uv.setXY(k, ((near ? c : COLS - 1 - c) + 0.5 + (near ? 1 : -1) * spot.getX(k)) / COLS, (ROWS - 1 - r + 0.5 + spot.getY(k)) / ROWS);
+    // Every block has the same shape and its own piece of the picture.
+    const geometry = new BufferGeometry(), spot = shape.attributes.position, uv = new BufferAttribute(new Float32Array(spot.count * 2), 2);
+    geometry.setAttribute('position', spot); geometry.setAttribute('normal', shape.attributes.normal); geometry.setAttribute('uv', uv);
+    for (const g of shape.groups) {
+      const side = g.materialIndex!, near = side === 4;
+      for (let k = g.start; k < g.start + g.count; k++) {
+        // Right and left, top, bottom: the middle of a plain patch.
+        if (side < 4) { uv.setXY(k, ((side < 2 ? 1 : side === 2 ? 0 : 2) + 0.5) / 3, SHEET.plain / SHEET.h); continue; }
+        // Taken from where each corner is, not from the box's own mapping, so letters run on across the joints. The wall
+        // turns as a whole when it comes back, so the far face reads its columns the other way.
+        const down = ((r + 0.5 - spot.getY(k)) / ROWS) * 1000 * SHEET.scale + (near ? 0 : SHEET.back);
+        uv.setXY(k, ((near ? c : COLS - 1 - c) + 0.5 + (near ? 1 : -1) * spot.getX(k)) / COLS, down / SHEET.h);
+      }
     }
     const mesh = new Mesh(geometry, skin);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.customDepthMaterial = ink;
     const home = new Vector3(c - (COLS - 1) / 2, (ROWS - 1) / 2 - r, 0);
     mesh.position.copy(home);
     wall.add(mesh);
     return { mesh, home, v: new Vector3(), spin: new Vector3(), mode: 'wall', wait: 0, facing: UPRIGHT };
   });
 
-  let state: MeetingState = 'up', since = 0, loose = 0, w = 1, h = 1, lean = 0, last: Vector3 | null = null;
-  const ray = new Raycaster(), face = new Plane(new Vector3(0, 0, 1), -0.5), ndc = new Vector2(), hit = new Vector3(), turn = new Quaternion(), gap = new Vector3(), aim = new Vector3();
+  let state: MeetingState = 'up', since = 0, loose = 0, w = 1, h = 1, lean = 0, last: Vector3 | null = null, frames = 0;
+  const ray = new Raycaster(), face = new Plane(new Vector3(0, 0, 1), -0.5), ndc = new Vector2(), hit = new Vector3(), turn = new Quaternion(), gap = new Vector3(), aim = new Vector3(), euler = new Euler();
+  const standing = (b: Block) => b.mode === 'wall' && b.wait <= 0;
   const say = (s: MeetingState) => { if (s === state) return; state = s; since = 0; control.onState(s); };
   const drop = (b: Block, vx: number, vy: number, vz: number) => {
     if (b.mode !== 'wall') return;
@@ -140,7 +154,9 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
   const goal = (b: Block) => aim.set(b.facing === ROUND ? -b.home.x : b.home.x, b.home.y, 0);
   const place = (b: Block) => { b.mesh.position.copy(goal(b)); b.mesh.quaternion.copy(b.facing); };
   control.set = (up) => {
-    if (up) { climb(UPRIGHT, false); say('up'); } else if (still) { climb(ROUND, true); say('thread'); } else collapse();
+    if (up) { climb(UPRIGHT, still); say('up'); } else if (still) { climb(ROUND, true); say('thread'); } else collapse();
+    // Nothing else would draw the new side: with reduced motion no frames run.
+    if (still && frames) draw();
   };
   const poke = (x: number, y: number, reach: number, force: number) => {
     if (state !== 'up' || still) return;
@@ -154,10 +170,26 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
     if (loose > blocks.length * 0.2) collapse();
   };
 
+  const draw = () => { renderer.shadowMap.needsUpdate = still || state === 'falling' || frames % 2 === 0; frames++; renderer.render(scene, camera); };
+
   return {
+    *prepare() {
+      // Drawn on the processor, or the picture would have to come back from the graphics card on its way to WebGL.
+      const g = sheet.getContext('2d', { willReadFrequently: true })!;
+      PLAIN.forEach((color, i) => { g.fillStyle = color; g.fillRect((i * SHEET.w) / 3, SHEET.plain - 4, SHEET.w / 3 + 1, 8); });
+      paintOn(g, 0, front);
+      yield;
+      paintOn(g, SHEET.back, back);
+      yield;
+      yield createImageBitmap(sheet).then((ready) => { map.image = ready; map.needsUpdate = true; });
+      renderer.initTexture(map);
+      yield;
+      yield* warm(renderer, scene, camera, blocks[0].mesh);
+    },
+    calm: () => lean === 0 && blocks.every(standing),
     resize(width, height) {
       w = width; h = height;
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio(w, h, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // Far enough back that the whole wall fits, however narrow the screen.
@@ -176,7 +208,7 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
     frame(now, dt) {
       since += dt;
       const steps = 2, d = dt / steps;
-      for (let s = 0; s < steps; s++) {
+      if (!blocks.every(standing)) for (let s = 0; s < steps; s++) {
         for (const b of blocks) {
           const p = b.mesh.position;
           if (b.wait > 0) {
@@ -224,12 +256,12 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
       if (state === 'falling' && since > 2.1) { climb(ROUND, false); say('thread'); }
       const free = still ? 0 : 1, sway = state === 'falling' ? 0 : 1;
       wall.rotation.y += ((lean * 0.16 + Math.sin(now * 0.4) * 0.05) * free * sway - wall.rotation.y) * (still ? 1 : 1 - Math.exp(-dt * 4));
-      renderer.render(scene, camera);
+      draw();
     },
     dispose() {
       for (const b of blocks) b.mesh.geometry.dispose();
-      for (const m of [...side, ...show]) m.dispose();
-      for (const t of faces) t.dispose();
+      shape.dispose(); skin.dispose(); ink.dispose(); map.dispose();
+      (map.image as ImageBitmap | null)?.close?.();
       floor.geometry.dispose();
       (floor.material as ShadowMaterial).dispose();
       key.shadow.map?.dispose();
@@ -240,7 +272,7 @@ export function createMeeting(canvas: HTMLCanvasElement, still: boolean, control
 
   // A block that has nearly stopped rolls onto its nearest face instead of balancing on an edge.
   function settle(b: Block, d: number) {
-    const e = new Euler().setFromQuaternion(b.mesh.quaternion), q = Math.PI / 2;
+    const e = euler.setFromQuaternion(b.mesh.quaternion), q = Math.PI / 2;
     turn.setFromEuler(e.set(Math.round(e.x / q) * q, e.y, Math.round(e.z / q) * q));
     b.mesh.quaternion.slerp(turn, 1 - Math.exp(-9 * d));
   }

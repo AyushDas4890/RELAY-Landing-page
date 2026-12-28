@@ -4,6 +4,7 @@ import { MeltCanvas } from '../melt/MeltCanvas.tsx';
 import { glyphScene, skylineScene, type GlyphControl } from '../melt/scenes.ts';
 import type { GlyphName } from '../melt/glyphs.ts';
 import { SceneCanvas, type Load3D } from '../three/SceneCanvas.tsx';
+import { GUIDES, GUIDES_TITLE } from '../guides.ts';
 import { Band } from './Site.tsx';
 
 export type Title = [string, string];
@@ -26,6 +27,16 @@ export function PageHero({ kicker, title, lede, glyph, children }: { kicker: str
         <div className="page-stage"><MeltCanvas make={make} soft={5} relief /></div>
       </div>
     </section>
+  );
+}
+
+/** The help articles that go with a page, on ruled lines like a Ledger. */
+export function Guides({ path }: { path: string }) {
+  return (
+    <div className="ledger">
+      <div className="ledger-head"><h2 className="t2">{GUIDES_TITLE}</h2></div>
+      <ul className="guides">{GUIDES[path].map(([slug, title]) => <li key={slug}><a href={`/help/${slug}`}>{title}</a></li>)}</ul>
+    </div>
   );
 }
 
