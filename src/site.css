@@ -170,20 +170,20 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 
 /* The hero demo stands in a town of soft blocks. */
 .town, .panel { background: linear-gradient(var(--paper), #ffeedd 45%); }
-.town { padding: clamp(84px, 8vw, 120px) var(--gutter) clamp(72px, 9vw, 130px); overflow: hidden; }
+.town { padding: clamp(100px, 8.6vw, 126px) var(--gutter) clamp(72px, 9vw, 130px); overflow: hidden; }
 .site-stage { position: relative; isolation: isolate; width: 100%; max-width: 1120px; margin-inline: auto; }
 .home-window { position: relative; z-index: 1; overflow: hidden; border: 0 !important; border-radius: 20px !important; box-shadow: 0 0 0 1px rgba(80, 25, 10, .1), 0 40px 80px -30px rgba(90, 20, 10, .5) !important; }
 .home-chrome, .home-side { background: var(--sand); }
 .home-body { height: clamp(400px, 52vh, 500px); }
 .home-main { min-width: 0; background: #fff; }
 .home-side { flex: none; overflow: hidden; }
-.site-bot { --u: 1px; position: absolute; z-index: 0; left: 0; top: calc(-72 * var(--u)); pointer-events: none; }
+.site-bot { --u: .86px; position: absolute; z-index: 0; left: 0; top: calc(-96 * var(--u)); pointer-events: none; }
 .site-bot .nx-leg { animation: step .8s ease-in-out infinite; }
 .site-bot .nx-leg.r { animation-delay: -.4s; }
 .is-held .nx-leg, .site-bot.is-waving .nx-leg { animation: none; }
-@keyframes step { 0%, 100% { transform: rotate(11deg); } 50% { transform: rotate(-11deg); } }
-.site-bot.is-waving .nx-arm { animation: wave .7s ease-in-out 3; }
-@keyframes wave { 0%, 100% { transform: none; } 50% { transform: rotate(-26deg) translateY(-6%); } }
+@keyframes step { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-16deg); } }
+.site-bot.is-waving .nx-arm.r { animation: wave .7s ease-in-out 3; }
+@keyframes wave { 0%, 100% { transform: none; } 25% { transform: rotate(-150deg); } 60% { transform: rotate(-115deg); } }
 @media (prefers-reduced-motion: reduce) { .site-bot { left: 12px; } }
 
 /* Home page demos (HomeDemos.tsx). Transform and opacity only. --at is the beat a step waits for when a
@@ -407,8 +407,8 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 /* ----- Meet Relay Bot ----- */
 #bot > .col { padding: 0; }
 .meetbot { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-.meetbot-stage { position: relative; min-height: clamp(460px, 52vw, 700px); overflow: hidden; background: linear-gradient(#ffeedd, #ffd9ba); cursor: pointer; }
-.meetbot-say { position: absolute; z-index: 1; right: var(--pad); top: var(--pad); display: grid; gap: 8px; max-width: min(360px, 70%); padding: 16px 20px; border-radius: 20px; background: #fff; box-shadow: 0 24px 48px -28px rgba(90, 20, 10, .55); animation: say .5s var(--ease) .12s backwards; pointer-events: none; }
+.meetbot-stage { position: relative; min-height: clamp(500px, 54vw, 740px); overflow: hidden; background: linear-gradient(#ffeedd, #ffd9ba); cursor: pointer; }
+.meetbot-say { position: absolute; z-index: 1; right: var(--pad); top: var(--pad); display: grid; gap: 8px; max-width: min(330px, calc(100% - 2 * var(--pad))); padding: 14px 18px; font-size: 16px; border-radius: 20px; background: #fff; box-shadow: 0 24px 48px -28px rgba(90, 20, 10, .55); animation: say .5s var(--ease) .12s backwards; pointer-events: none; }
 .meetbot-say code { justify-self: start; padding: 2px 8px; border: 0; border-radius: 8px; background: var(--sand-2); color: var(--ink); font: 500 14px/22px var(--font-family-code); }
 @keyframes say { from { opacity: 0; transform: translateY(16px) scale(.92); } }
 .meetbot-copy { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; padding-top: clamp(48px, 6vw, 96px); border-left: 1px solid var(--line); }
@@ -418,9 +418,9 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 .meetbot-copy button[aria-pressed='true'] { padding-left: calc(var(--pad) + 26px); color: var(--ink); background: var(--sand); }
 .meetbot-copy button[aria-pressed='true']::before { content: ''; position: absolute; left: var(--pad); top: 50%; width: 13px; height: 13px; margin-top: -6px; border-radius: 30%; background: var(--ember); }
 .scene3d:has(.nx-bot) { --u: 3px; display: grid; place-items: center; opacity: 1; }
-.mascot.is-solid { gap: 0; width: clamp(240px, 27vw, 400px); }
+.mascot.is-solid { gap: 0; width: clamp(280px, 34vw, 500px); margin-block: -32px; }
 .mascot-stage { position: relative; width: 100%; aspect-ratio: 1; cursor: pointer; }
-.mascot.is-solid .mascot-say { z-index: 1; margin-bottom: -28px; }
+.mascot.is-solid .mascot-say { z-index: 1; margin-bottom: -16px; }
 
 /* ----- Closing and footer: night ----- */
 .closing { position: relative; background: var(--night); color: #fff3e8; border-top: 1px solid var(--night); }
@@ -434,7 +434,7 @@ ol.steps { margin-inline: calc(-1 * var(--pad)); margin-bottom: calc(-1 * clamp(
 .closing .cta.is-quiet:hover { background: #3a2623; }
 .closing :focus-visible, .foot :focus-visible { outline-color: #fff3e8 !important; }
 .mascot { --u: 1.7px; display: grid; justify-items: center; gap: 10px; flex: none; }
-.mascot:hover .nx-arm, .closing:hover .nx-arm { animation: wave .8s ease-in-out 3; }
+.mascot:hover .nx-arm.r { animation: wave .8s ease-in-out 3; }
 .mascot-say { position: relative; padding: 10px 14px; border-radius: 13px; background: #fff3e8; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.2; }
 .mascot-say::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 11px; height: 11px; margin-left: -5px; border-radius: 30%; background: inherit; rotate: 45deg; }
 .foot { background: var(--night); color: #c9b0a3; overflow: hidden; }
@@ -540,7 +540,7 @@ ul.points { display: grid; gap: 6px; margin-top: 8px; }
   .bd-card { padding: 14px; gap: 18px; } .bd-title { font-size: 18px; padding-right: 22px; } .bd-check { right: 12px; top: 12px; }
   .bd-empty { grid-column: 1 / -1; height: 72px; }
   .meet-stage { height: 270px; }
-  .meetbot-stage { min-height: 440px; }
+  .meetbot-stage { min-height: 500px; }
   /* On a phone a recording shows the part where things happen, large enough to follow. */
   .site video { aspect-ratio: 1; object-fit: cover; object-position: var(--focus, 50%) 50%; }
   .cinema-stage { width: 100%; }

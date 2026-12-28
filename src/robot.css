@@ -1,15 +1,11 @@
 /* Relay Bot (Robot.tsx). */
-.nx-bot { position: relative; width: calc(80 * var(--u)); height: calc(73.4 * var(--u)); }
+.nx-bot { position: relative; width: calc(80 * var(--u)); height: calc(98 * var(--u)); }
 .nx-bot-inner { position: absolute; inset: 0; }
 .nx-bot svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-.nx-bot-head { position: absolute; inset: 0; transform-origin: 48% 82%; }
-.nx-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: nx-blink 4.6s infinite; }
-.mood-focus .nx-lid { transform: scaleY(.42); animation: none; }
-@keyframes nx-blink { 0%, 93%, 100% { transform: scaleY(0); } 96.5% { transform: scaleY(1); } }
-.nx-leg { transform-box: view-box; }
-.nx-leg.l { transform-origin: 82px 190px; }
-.nx-leg.r { transform-origin: 200px 195px; }
-.nx-arm { transform-origin: 26% 32%; }
-.nx-avatar { display: block; flex: none; }
-.nx-avatar .nx-lid { animation: none; }
-@media (prefers-reduced-motion: reduce) { .nx-lid { animation: none; } }
+.nx-bot-head { position: absolute; inset: 0; transform-origin: 50% 66%; }
+.nx-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: nx-blink 4.4s infinite; }
+.nx-avatar .nx-eyes { animation: none; }
+.mood-focus .nx-eyes { transform: scaleY(.45); animation: none; }
+@keyframes nx-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.nx-leg, .nx-arm { transform-box: fill-box; transform-origin: 50% 0; }
+@media (prefers-reduced-motion: reduce) { .nx-eyes { animation: none; } }

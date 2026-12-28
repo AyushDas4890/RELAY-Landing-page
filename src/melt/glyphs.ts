@@ -6,16 +6,6 @@ export interface Rect { x: number; y: number; w: number; h: number }
 // The mark, traced from the artwork: 299 by 274, the loose pixel top left and the counter as a second path.
 export const LOGO_SIZE = { w: 299, h: 274 };
 export const LOGO_PATH = 'M17 0H39Q56 0 56 17V51Q57 70 75 70H90Q108 70 108 52V18Q108 0 126 0H201Q219 0 219 18V50Q221 70 240 70H279Q299 70 299 90V131Q299 150 280 150H237Q219 150 219 168V185Q220 203 238 203H279Q299 203 299 223V254Q299 274 279 274H234Q214 274 214 254V227Q214 207 195 207H139Q121 207 121 226V254Q121 274 101 274H61Q43 274 43 256V92Q43 83 48 75Q44 65 32 65H17Q0 65 0 48V17Q0 0 17 0ZM120 80Q103 80 103 97V138Q103 155 120 155H179Q196 155 196 138V97Q196 80 179 80Z';
-// The mark as a character (Relay Bot): the same outline taken apart, so the legs can walk, the counter can hold an eye
-// and the loose pixel can be a hand. Same coordinates as LOGO_PATH.
-const COUNTER = 'M120 80Q103 80 103 97V138Q103 155 120 155H179Q196 155 196 138V97Q196 80 179 80Z';
-export const BOT = {
-  body: `M61 70H90Q108 70 108 52V18Q108 0 126 0H201Q219 0 219 18V50Q221 70 240 70H279Q299 70 299 90V131Q299 150 280 150H237Q219 150 219 168V196Q219 214 201 214H61Q43 214 43 196V88Q43 70 61 70Z`,
-  counter: COUNTER,
-  legs: ['M43 180H121V256Q121 274 103 274H61Q43 274 43 256Z', 'M176 180H219V190Q220 203 236 203H281Q299 203 299 221V256Q299 274 281 274H232Q214 274 214 256V214H176Z'],
-  hand: { x: 0, y: 0, w: 56, h: 65 },
-  eye: { x: 103, y: 80, w: 93, h: 75 },
-};
 // The same mark as blocks that share edges, for the live version. The loose pixel comes first.
 export const LOGO_RECTS: Rect[] = [
   { x: 0, y: 0, w: 56, h: 66 },
