@@ -50,7 +50,7 @@ const DEFS: Record<WorkspaceRoute, PageDef> = {
       { title: 'Verified pages', text: 'Mark a page as checked for 90 days, so people know it is still right.' },
       { title: 'Mentions and reminders', text: 'Mention a person, a page or a date. Pick a date to get a reminder in your Inbox.' },
       { title: 'Teamspaces', text: 'A space per team with its own pages and members: open, closed or private.' },
-      { title: 'Whiteboards', text: 'Shapes, sticky notes, arrows, frames and a pen, with everyone’s cursor live on the board.' },
+      { title: 'Whiteboards', text: 'Sticky notes, mind maps, flowcharts and live kanban boards, with voting, a shared timer and everyone’s cursor.' },
       { title: 'Page assistant', text: 'Summary, key points and action items for the page you are on, and answers to questions about it.' },
       { title: 'Share or publish', text: 'View, comment or edit access per person or group, or a public read-only web link.' },
       { title: 'Import and export', text: 'Bring in Markdown and CSV files, turn a channel canvas into a page, export a page as Markdown.' },
