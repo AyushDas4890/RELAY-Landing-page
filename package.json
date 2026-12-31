@@ -16,20 +16,20 @@
     "check": "npm test && npm run build && npm run check:dist"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.7.16",
-    "@astryxdesign/theme-neutral": "^0.7.16",
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-neutral": "^0.7.36",
     "@stylexjs/stylex": "^0.19.2",
     "gsap": "^3.15.0",
     "motion": "^14.7.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.0"
