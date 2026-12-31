@@ -30,7 +30,7 @@ const Burst = () => <span className="bd-burst" aria-hidden>{SPARKS.map((s, i) =>
 // How far a card let go at this speed (px/s) would still travel.
 const throwOf = (velocity: number) => (velocity / 1000) * (0.995 / (1 - 0.995));
 
-function BoardCard({ card, moved, onOver, onDrop, onStep, onTap }: { card: Card; moved: Moved; onOver: (x: number, y: number) => void; onDrop: (id: string, x: number, y: number) => void; onStep: (id: string, dir: -1 | 1) => void; onTap: (id: string, key: boolean) => void }) {
+function BoardCard({ card, moved, onOver, onDrop, onStep, onTap }: { card: Card; moved: Moved; onOver: (x: number, y: number) => void; onDrop: (id: string, x: number, y: number, thrown: number) => void; onStep: (id: string, dir: -1 | 1) => void; onTap: (id: string, key: boolean) => void }) {
   const reduce = useReducedMotion();
   // On touch screens dragging a card would trap the page scroll, so cards stay put and a tap moves them.
   const touch = useMediaQuery('(pointer: coarse)');
@@ -63,7 +63,7 @@ function BoardCard({ card, moved, onOver, onDrop, onStep, onTap }: { card: Card;
       onDragStart={() => setDragging(true)}
       onDrag={(e) => { const p = point(e); onOver(p.clientX, p.clientY); }}
       // A flick lands where it was heading, not where it was let go.
-      onDragEnd={(e, info) => { setDragging(false); const p = point(e); onDrop(card.id, p.clientX + throwOf(info.velocity.x), p.clientY); }}
+      onDragEnd={(e, info) => { setDragging(false); const p = point(e); onDrop(card.id, p.clientX, p.clientY, throwOf(info.velocity.x)); }}
       whileDrag={{ rotate: reduce ? 0 : -2.5, scale: 1.04, cursor: 'grabbing', boxShadow: '0 24px 48px -16px rgba(60, 20, 10, .35)' }}
       transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
     >
@@ -105,6 +105,12 @@ export function Board() {
   };
   const colOf = (id: string) => cards.find((c) => c.id === id)!.col;
   const colAt = (x: number, y: number) => COLS.find(({ id }) => { const r = cols.current[id]?.getBoundingClientRect(); return r && x >= r.left && x <= r.right && y >= r.top - 40 && y <= r.bottom + 40; })?.id ?? null;
+  // A card let go over the board stays on it: a hard flick stops in the last column instead of flying past.
+  const landing = (x: number, y: number, thrown: number) => {
+    if (!colAt(x, y)) return null;
+    const sides = COLS.flatMap(({ id }) => { const r = cols.current[id]?.getBoundingClientRect(); return r ? [r.left, r.right] : []; });
+    return colAt(Math.min(Math.max(x + thrown, Math.min(...sides)), Math.max(...sides)), y);
+  };
   const done = cards.filter((c) => c.col === 'done').length;
   return (
     <div className="bd">
@@ -126,7 +132,7 @@ export function Board() {
                 <div className="bd-cards">
                   {list.map((card) => (
                     <BoardCard key={card.id} card={card} moved={moved} onOver={(x, y) => setOver(colAt(x, y))}
-                      onDrop={(id, x, y) => { const to = colAt(x, y); setOver(null); if (to) move(id, to, false); }}
+                      onDrop={(id, x, y, thrown) => { const to = landing(x, y, thrown); setOver(null); if (to) move(id, to, false); }}
                       onStep={(id, dir) => { const to = beside(colOf(id), dir); if (to) move(id, to, true); }}
                       onTap={(id, key) => move(id, after(colOf(id)), key)} />
                   ))}
