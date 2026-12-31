@@ -32,11 +32,11 @@ export function Hero({ onGetStarted }: { onGetStarted: () => void }) {
       <div className="col">
         <div className="hero-copy">
           <h1 className="t1">
-            {['Stop chasing', 'people for updates'].map((line, k) => (
+            {['Relay -', 'Make your way', 'through meetings!'].map((line, k) => (
               <span key={line} className="rise"><span style={{ animationDelay: `${0.08 + k * 0.09}s` }}>{line}</span>{' '}</span>
             ))}
           </h1>
-          <p className="lede fade" style={{ animationDelay: '.42s' }}>Relay keeps your team’s {word(1, 'chat')}, {word(2, 'docs')}, {word(3, 'tasks')} and {word(4, 'calendar')} in one place. When work gets stuck, the bot does the chasing.</p>
+          <p className="lede fade" style={{ animationDelay: '.42s' }}>Relay puts your team’s {word(1, 'chat')}, {word(2, 'docs')}, {word(3, 'tasks')} and {word(4, 'calendar')} in one place, with a bot that follows up.</p>
           <div className="actions fade" style={{ animationDelay: '.5s' }}>
             <Cta onClick={onGetStarted}>Get started</Cta>
             <Cta kind="quiet" onClick={() => scrollToHash('#proof', true)}>Follow a day in Relay</Cta>
