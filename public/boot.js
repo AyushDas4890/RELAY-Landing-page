@@ -49,3 +49,12 @@ function gtag() { dataLayer.push(arguments); }
   d.setAttribute('data-theme', t);
   d.setAttribute('data-density', n);
 })();
+
+// The page's first words are in the HTML (build/pages.ts) and show at once. Where the opening animation is about to play
+// they would flash before it, so they stay hidden there (same rule as introWanted in src/routes.ts).
+(function () {
+  if (location.pathname !== '/' || location.hash || window.innerWidth < 721) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try { if (sessionStorage.getItem('relay.introSeen')) return; } catch (e) { return; }
+  document.documentElement.setAttribute('data-intro', '');
+})();

@@ -221,7 +221,7 @@ function WorkflowMock() {
       </Win>
       <div className="fm-scrim wf-scrim" />
       <div className="fm-modal wf-modal">
-        <h4>New workflow</h4>
+        <b className="fm-title">New workflow</b>
         <div className="fm-row wf-when"><label>Name</label><span className="fm-input wf-name" /></div>
         <div className="fm-row wf-when"><label>Trigger</label>
           <div className="fm-seg"><i className="fm-seg-fill wf-kwfill" /><span className="wf-kw">Keyword</span><span>Join</span><span>Schedule</span></div>

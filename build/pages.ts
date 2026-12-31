@@ -3,7 +3,7 @@
 // check them (src/pages.test.ts); build/plugin.ts writes the files.
 import { ARTICLES, CATEGORIES, articleBySlug, type Block } from '../src/help.ts';
 import { pageMeta, type PageMeta } from '../src/meta.ts';
-import { MORE, PAGES, routeFrom, type FeatureRoute, type WorkspaceRoute } from '../src/routes.ts';
+import { DEFAULT_APP_URL, MORE, PAGES, routeFrom, type FeatureRoute, type WorkspaceRoute } from '../src/routes.ts';
 import { CHANGES, OPENINGS, PRICING, SECURITY, TEMPLATES, type Row, type Template } from '../src/more.ts';
 import { FACTS_TITLE, FEATURE_PAGES, STEPS_TITLE } from '../src/features.ts';
 import { GUIDES, GUIDES_TITLE, productPageOf } from '../src/guides.ts';
@@ -180,34 +180,83 @@ function opening(path: string): { kicker?: string; title: string | string[]; led
   }
 }
 
-// boot.js marks <html> with data-theme before the page paints, so with JavaScript this version is never seen;
-// React then replaces it. The style is scoped to #static and leaves the app alone.
+// This version is what everyone sees first. Without JavaScript it is the page: plain text on paper. With it (boot.js
+// marks <html> with data-theme before the first paint) only the bar and the opening words show, laid out where the real
+// page puts them (site.css, help.css, more.css), so the headline does not wait for the scripts. React then takes over.
 const STATIC_STYLE = `<style>
-      html[data-theme] #static { display: none; }
-      #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, system-ui, sans-serif; color: #1d1210; background: #fffbf6; }
+      #static { box-sizing: border-box; min-height: 100%; padding: 32px 20px 64px; font: 17px/1.6 Figtree, 'Figtree Fallback', system-ui, sans-serif; color: #1d1210; background: #fffbf6; }
       #static > * { max-width: 680px; margin-inline: auto; }
-      #static :is(h1, h2, h3) { font-family: 'Familjen Grotesk', system-ui, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
+      #static :is(h1, h2, h3) { font-family: 'Familjen Grotesk', 'Familjen Fallback', system-ui, sans-serif; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
       #static h1 { font-size: 48px; margin: 40px 0 16px; } #static h2 { font-size: 28px; margin: 32px 0 8px; } #static h3 { font-size: 21px; margin: 24px 0 4px; }
       #static nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-bottom: 12px; border-bottom: 1px solid #eadfd3; } #static nav a { padding-block: 8px; }
-      #static a { color: inherit; } #static li { margin-block: 4px; }
+      #static a { color: inherit; } #static li { margin-block: 4px; } #static p { margin-block: 16px; }
       #static :is(ul, ol) { padding-inline-start: 24px; } #static ul { list-style: disc; } #static ol { list-style: decimal; }
       #static .note { padding: 16px 20px; border-radius: 16px; background: #ffeadb; }
+      #static .go a { display: inline-flex; align-items: center; height: 54px; padding: 0 26px; border-radius: 16px; background: #1d1210; color: #fffbf6; font: 500 17px/1 Figtree, 'Figtree Fallback', system-ui, sans-serif; text-decoration: none; }
+      html[data-intro] #static { display: none; }
+      html[data-theme] #static { --g: clamp(16px, 3vw, 40px); --p: clamp(20px, 3vw, 44px); min-height: 100vh; padding: 0; overflow: hidden; line-height: 1.5; }
+      html[data-theme] #static > nav { display: block; max-width: none; height: 56px; padding: 0; }
+      html[data-theme] #static > nav a { display: none; }
+      html[data-theme] #static > nav a:first-child { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 calc(var(--g) * .5 + 4px); font: 600 23px/1 'Familjen Grotesk', 'Familjen Fallback', system-ui, sans-serif; letter-spacing: -.03em; text-decoration: none; }
+      html[data-theme] #static > nav a:first-child::before { content: ''; width: 26px; height: 24px; background: url(/mark.svg) center / contain no-repeat; }
+      html[data-theme] #static > main { box-sizing: border-box; width: calc(100% - 2 * var(--g)); max-width: 1360px; min-height: 100vh; border-inline: 1px solid #eadfd3; }
+      html[data-theme] #static:not(.is-article) > main > :not(header) { display: none; }
+      html[data-theme] #static header { box-sizing: border-box; display: grid; align-content: center; justify-items: start; gap: 22px; padding: clamp(48px, 6vw, 88px) var(--p); }
+      html[data-theme] #static header > * { margin: 0; }
+      html[data-theme] #static .kicker { font-size: 17px; font-weight: 500; line-height: 1.5; color: #6a574e; }
+      html[data-theme] #static .lede { max-width: 34em; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; color: #6a574e; text-wrap: pretty; }
+      html[data-theme] #static .go { padding-top: 12px; line-height: 0; }
+      html[data-theme] #static h1 { line-height: .92; letter-spacing: -.05em; }
+      html[data-theme] #static.is-home header { width: 56.9%; min-height: clamp(400px, calc(100svh - 300px), 680px); gap: clamp(20px, 2.4vw, 32px); padding: clamp(40px, 5vw, 72px) var(--p); }
+      html[data-theme] #static.is-home h1 { font-size: clamp(46px, 7.05vw, 112px); }
+      html[data-theme] #static.is-page header { width: 58.33%; min-height: min(620px, calc(100svh - 200px)); }
+      html[data-theme] #static.is-page h1 { font-size: clamp(44px, 6vw, 94px); }
+      html[data-theme] #static.is-page .go { margin-top: 6px; }
+      html[data-theme] #static.is-price header { padding: calc(clamp(24px, 4vw, 56px) + clamp(170px, 30vw, 430px) + clamp(24px, 3vw, 40px)) var(--p) 0; }
+      html[data-theme] #static.is-price h1, html[data-theme] #static.is-article h1 { font-size: clamp(38px, 4.9vw, 74px); line-height: .96; letter-spacing: -.042em; text-wrap: balance; }
+      html[data-theme] #static.is-article > main { padding: calc(52px + clamp(32px, 5vw, 64px)) var(--p) 64px calc(var(--p) + 240px + clamp(32px, 6vw, 96px)); }
+      html[data-theme] #static.is-article > main > * { max-width: 760px; }
+      html[data-theme] #static.is-article header { gap: 18px; padding: 0 0 18px; } html[data-theme] #static.is-article h1 { font-size: clamp(38px, 4.4vw, 62px); }
+      @media (max-width: 960px) {
+        html[data-theme] #static:is(.is-home, .is-page) header { width: 100%; min-height: 0; }
+        html[data-theme] #static.is-home header { padding-block: 44px 32px; } html[data-theme] #static.is-page header { padding-block: 48px 36px; }
+      }
+      @media (max-width: 860px) { html[data-theme] #static.is-article > main { padding-left: var(--p); } }
+      @media (max-width: 720px) { html[data-theme] #static { --g: 10px; --p: 18px; } html[data-theme] #static:is(.is-home, .is-page) h1 { letter-spacing: -.03em; } }
     </style>`;
 
-export const staticBody = (path: string): string => {
-  const o = opening(path);
-  return `<div id="static"><nav aria-label="Relay">${[link('/', 'Relay'), ...[...PAGES, ...MORE].map((p) => link(p.path, p.label))].join('')}</nav><main>${p(o.kicker ?? '')}<h1>${escapeHtml([o.title].flat().join(' '))}</h1>${p(o.lede)}${content(path)}</main></div>`;
+/** The component file that draws a page (src/components/Landing.tsx loads it); null for the home page's first screen. */
+export function componentOf(path: string): string | null {
+  const route = routeFrom(path);
+  switch (route) {
+    case 'home': case 'reset': return null;
+    case 'help': return 'HelpRoute';
+    case 'notfound': return 'NotFound';
+    case 'docs': case 'projects': return 'Workspace';
+    case 'templates': case 'pricing': case 'security': case 'changelog': return 'More';
+    default: return 'Features';
+  }
+}
+
+const layoutOf = (path: string) => (path === '/' ? 'is-home' : path === '/pricing' ? 'is-price' : articleBySlug(slugOf(path)) ? 'is-article' : 'is-page');
+
+export const staticBody = (path: string, appUrl = DEFAULT_APP_URL): string => {
+  const o = opening(path), layout = layoutOf(path);
+  // The same button the page opens with; the pages that have none there go without.
+  const go = ['home', 'overview', 'docs', 'projects', 'huddles', 'workflows', 'search', 'pricing'].includes(routeFrom(path)) ? `<p class="go">${link(appUrl, 'Get started')}</p>` : '';
+  return `<div id="static" class="${layout}"><nav aria-label="Relay">${[link('/', 'Relay'), ...[...PAGES, ...MORE].map((x) => link(x.path, x.label))].join('')}</nav><main><header>${
+    o.kicker ? `<p class="kicker">${escapeHtml(o.kicker)}</p>` : ''}<h1>${[o.title].flat().map(escapeHtml).join(' <br>')}</h1><p class="lede">${escapeHtml(o.lede)}</p>${go}</header>${content(path)}</main></div>`;
 };
 
 // `shell` is the built index.html. Its marker and empty root are where a page's own parts go.
 export const HEAD_MARK = '<!--page-head-->';
 const ROOT = '<div id="root"></div>';
-export function renderPage(shell: string, path: string, origin: string, owner = ''): string {
+export function renderPage(shell: string, path: string, origin: string, { owner = '', appUrl = DEFAULT_APP_URL, preload = '' }: { owner?: string; appUrl?: string; preload?: string } = {}): string {
   if (shell.split(HEAD_MARK).length !== 2 || shell.split(ROOT).length !== 2) throw new Error(`index.html must contain ${HEAD_MARK} and ${ROOT} once each`);
   // Replacement functions, because "$&" in the text would mean something in a replacement string.
   return shell
-    .replace(HEAD_MARK, () => [headTags(path, origin), path === '/' ? owner : '', STATIC_STYLE].filter(Boolean).join('\n    '))
-    .replace(ROOT, () => `<div id="root">${staticBody(path)}</div>`);
+    .replace(HEAD_MARK, () => [headTags(path, origin), path === '/' ? owner : '', preload, STATIC_STYLE].filter(Boolean).join('\n    '))
+    .replace(ROOT, () => `<div id="root">${staticBody(path, appUrl)}</div>`);
 }
 
 export const sitemap = (origin: string): string =>

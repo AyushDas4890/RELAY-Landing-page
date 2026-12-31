@@ -31,6 +31,9 @@ export const MORE: { route: MoreRoute; label: string; path: string }[] = [
 ];
 const ALL = [...PAGES, ...MORE];
 
+/** Where the app lives, unless VITE_APP_URL says otherwise. */
+export const DEFAULT_APP_URL = 'https://relayhq-app.pages.dev';
+
 const RESET_PATH = '/reset';
 export const routeFrom = (path: string): Route => {
   if (/^\/help(\/|$)/.test(path)) return 'help';
@@ -51,4 +54,6 @@ export const FOOTER: { title: string; links: [label: string, href: string][] }[]
 
 // The opening plays only on the home page, and only once per browser session; a link to any
 // other page opens that page straight away. `seen` is the session flag (App.tsx stores it).
-export const introWanted = (path: string, seen: boolean): boolean => path === '/' && !seen;
+// Phones go straight to the page: there it would only be a wait. boot.js applies the same rule before the first paint.
+export const INTRO_FROM_PX = 721;
+export const introWanted = (path: string, seen: boolean, width: number): boolean => path === '/' && !seen && width >= INTRO_FROM_PX;

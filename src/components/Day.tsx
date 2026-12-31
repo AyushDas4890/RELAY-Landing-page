@@ -8,7 +8,8 @@ import { MeltCanvas } from '../melt/MeltCanvas.tsx';
 import { clamp, dayScene, smooth, type DayControl } from '../melt/scenes.ts';
 import { onScroll, scrollerOf } from '../scroll.ts';
 import { SceneCanvas, type Load3D } from '../three/SceneCanvas.tsx';
-import { DemoPlay, useReducedMotion } from './HomeDemos.tsx';
+import { DemoPlay } from './HomeDemos.tsx';
+import { useReducedMotion } from '../reducedMotion.ts';
 
 /** `at` is minutes after midnight. */
 export interface Chapter { at: number; title: string; text: string; demo: ReactNode }

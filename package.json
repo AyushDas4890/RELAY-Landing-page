@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "description": "Relay public site: home, feature pages and help center.",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "tsc --noEmit",
-    "test": "node --test src/help.test.ts src/security.test.ts src/routes.test.ts src/pages.test.ts src/guides.test.ts src/tryouts.test.ts src/frameBudget.test.ts src/demoAnswers.test.ts src/board.test.ts src/canvas.test.ts src/workspaceDemo.test.ts src/boot.test.ts src/cookies.test.ts src/cloudflareHeaders.test.ts src/melt/glyphs.test.ts"
+    "test": "node --test src/help.test.ts src/security.test.ts src/routes.test.ts src/pages.test.ts src/guides.test.ts src/tryouts.test.ts src/frameBudget.test.ts src/graphics.test.ts src/demoAnswers.test.ts src/board.test.ts src/canvas.test.ts src/workspaceDemo.test.ts src/boot.test.ts src/cookies.test.ts src/cloudflareHeaders.test.ts src/melt/glyphs.test.ts",
+    "check:dist": "node scripts/check-dist.mjs",
+    "check": "npm test && npm run build && npm run check:dist"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",
@@ -21,7 +26,6 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "^0.7.16",
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

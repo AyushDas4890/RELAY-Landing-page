@@ -16,7 +16,7 @@ function introSeen(): boolean {
 
 export default function App() {
   // The page mounts only once the opening has covered the window, so the hero's own entrance plays in view.
-  const [showIntro, setShowIntro] = useState(() => introWanted(location.pathname, introSeen()));
+  const [showIntro, setShowIntro] = useState(() => introWanted(location.pathname, introSeen(), innerWidth));
   const onDone = useCallback(() => setShowIntro(false), []);
   useEffect(() => {
     if (!showIntro) return;

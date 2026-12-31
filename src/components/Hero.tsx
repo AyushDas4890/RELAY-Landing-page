@@ -6,7 +6,7 @@ import { MeltCanvas } from '../melt/MeltCanvas.tsx';
 import { glyphScene, type GlyphControl, type Picture } from '../melt/scenes.ts';
 import { scrollToHash } from '../navigation.ts';
 import { Cta } from './Cta.tsx';
-import { useReducedMotion } from './HomeDemos.tsx';
+import { useReducedMotion } from '../reducedMotion.ts';
 
 const PICTURES: { is: Picture; label: string }[] = [
   { is: 'logo', label: 'Relay' }, { is: 'chat', label: 'Chat' }, { is: 'docs', label: 'Docs' }, { is: 'tasks', label: 'Tasks' }, { is: 'calendar', label: 'Calendar' },

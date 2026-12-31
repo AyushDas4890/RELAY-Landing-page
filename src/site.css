@@ -95,9 +95,19 @@ html:has(.site)::-webkit-scrollbar { display: none; }
 @keyframes rise { from { transform: translateY(112%); } }
 .fade { animation: fade .8s var(--ease) both; }
 @keyframes fade { from { opacity: 0; transform: translateY(14px); } }
+/* The first words were in the HTML and are on screen already (main.tsx). */
+.is-painted :is(.rise > span, .fade) { animation: none; }
 
 /* ----- Nav: one row of cells ----- */
-.site [role='banner'] { background: var(--paper); }
+/* The frame: the bar on top, the page scrolling under it. */
+.site { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: clip; font-size: 15px; }
+.site-top { flex: none; position: relative; z-index: 1; background: var(--paper); }
+.site-main { flex: 1; min-height: 0; overflow: hidden auto; background: var(--paper); }
+.site .site-main:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* While the home page's parts arrive (HomeRest.tsx), the browser must not move the view to keep the empty space in place. */
+.site-page:has(> [aria-busy]) { overflow-anchor: none; }
+.skip { position: absolute; z-index: 50; left: 12px; top: -80px; padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--paper); font: 500 16px/20px var(--font-family-body); }
+.skip:focus { top: 8px; }
 .nav { position: relative; z-index: 40; width: 100%; background: var(--paper); font: 500 16px/1 var(--font-family-body); }
 .nav-bar { display: flex; height: 56px; border-bottom: 1px solid var(--line); }
 .nav-cell { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border-right: 1px solid var(--line); color: var(--ink); text-decoration: none; white-space: nowrap; transition: background-color .2s; }
@@ -521,6 +531,10 @@ ol.day-track { position: relative; grid-column: 1 / -1; display: grid; grid-temp
   .moves article, .moves.is-grid { grid-template-columns: minmax(0, 1fr); }
   .moves.is-grid article:nth-child(even) { border-left: 0; }
   .moves:not(.is-grid) article:nth-child(even) .moves-copy { order: 0; }
+}
+/* Fingers need more room than a pointer. */
+@media (pointer: coarse), (max-width: 720px) {
+  .site-page :is(.astryx-button, .help-try button) { min-height: 40px; }
 }
 @media (max-width: 720px) {
   .site { --gutter: 10px; --pad: 18px; }

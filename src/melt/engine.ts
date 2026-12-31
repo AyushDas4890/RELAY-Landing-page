@@ -4,6 +4,7 @@
 // Two passes of plain WebGL2: cells into a field texture, then the field into colour. No library.
 // The second pass has two forms: flat, and a relief that walks each pixel's ray through the field as if it were a solid
 // slab, so the same shapes can be turned in space, lit, and throw a shadow on the page.
+import { hasGraphicsChip } from '../graphics.ts';
 import { qualityScale } from '../frameBudget.ts';
 
 export interface Stop { at: number; color: string }
@@ -197,6 +198,8 @@ void main() {
 export interface Pose { x: number; y: number; thick: number; lift: number; shade: number }
 
 export interface Melt {
+  /** Drawn without a graphics chip: finished pictures only, because moving ones would hold up the page. */
+  readonly flat?: boolean;
   pose?: Pose;
   /** Settles once the shaders are built, and fails if the driver refuses them. Nothing is drawn before that. */
   readonly ready: Promise<void>;
@@ -246,6 +249,7 @@ function flatMelt(canvas: HTMLCanvasElement, soft: number): Melt {
   return {
     soft,
     ready: Promise.resolve(),
+    flat: true,
     resize(w, h) { ratio = Math.min(devicePixelRatio || 1, 2); height = h; canvas.width = w * ratio; canvas.height = h * ratio; },
     palette(p) { stops = p; },
     draw(cells) {
@@ -266,7 +270,7 @@ function flatMelt(canvas: HTMLCanvasElement, soft: number): Melt {
 }
 
 export function createMelt(canvas: HTMLCanvasElement, soft: number, relief = false): Melt {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+  const gl = hasGraphicsChip() ? canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' }) : null;
   if (!gl) return flatMelt(canvas, soft);
   const fine = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
   const field = program(gl, FIELD_VERTEX, FIELD_FRAGMENT), shape = program(gl, SHAPE_VERTEX, relief ? RELIEF_FRAGMENT : SHAPE_FRAGMENT);

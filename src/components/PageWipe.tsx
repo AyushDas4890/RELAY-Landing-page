@@ -40,6 +40,8 @@ function wiper(host: HTMLElement) {
     let melt: Melt;
     // Where even that much is refused, pages change plainly.
     try { melt = createMelt(canvas, SOFT); } catch (e) { console.warn('The page wipe is off:', e); refused = true; canvas.remove(); if (job) { flush(); end(); } return; }
+    // Without a graphics chip the curtain would stutter over the page it hides.
+    if (melt.flat) { refused = true; canvas.remove(); if (job) { flush(); end(); } return; }
     const mine: Surface = surface = { canvas, melt, ready: false, w: 0, h: 0 };
     const lose = (e?: unknown) => {
       if (surface !== mine) return;

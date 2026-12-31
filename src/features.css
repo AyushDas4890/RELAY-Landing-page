@@ -104,7 +104,7 @@
 /* Workflow builder */
 .fm-scrim { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.24); }
 .fm-modal { position: absolute; inset: 0; z-index: 9; display: grid; gap: 12px; width: min(520px, calc(100% - 24px)); height: fit-content; margin: auto; padding: 16px 20px; border-radius: 18px; background: #fff; box-shadow: 0 30px 70px rgba(0,0,0,.25); }
-.fm-modal h4 { margin: 0; font: 600 18px var(--ap-font); letter-spacing: -.01em; }
+.fm-modal .fm-title { display: block; margin: 0; font: 600 18px var(--ap-font); letter-spacing: -.01em; }
 .fm-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 12px; }
 .fm-row.top { align-items: start; }
 .fm-row label { font-size: 13px; font-weight: 500; color: var(--ap-ink-2); }
