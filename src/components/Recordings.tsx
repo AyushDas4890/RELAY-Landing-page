@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { whenSettled } from '../frameBudget.ts';
 import { onScroll, scrollerOf } from '../scroll.ts';
-import { useReducedMotion } from './HomeDemos.tsx';
+import { useReducedMotion } from '../reducedMotion.ts';
 
 export type ClipName = 'chat' | 'bot' | 'list' | 'docs' | 'projects' | 'search';
 // `focus` is where the action is, left to right in percent, for screens that show only part of the frame.

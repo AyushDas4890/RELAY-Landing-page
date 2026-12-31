@@ -7,8 +7,10 @@ Split out of [R-E-L-A-Y](https://github.com/AyushDas4890/R-E-L-A-Y) so it can sh
 npm install
 npm run dev     # http://localhost:5174
 npm run build
-npm test
+npm run check   # tests, types, build, and a look at every built page
 ```
+
+New here? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 "Log in" and "Get started" send people to the Relay app. Set `VITE_APP_URL` (see `.env.example`) to change where.
 
@@ -42,6 +44,10 @@ imported component uses (`dropUnusedAstryxCss` in `vite.config.ts`). Fonts are s
 Everything comes from the logo: `src/melt` draws its soft pixels live (`engine.ts`), including the solid mark in the hero, and
 holds the picture alphabet (`glyphs.ts`). `src/three` has the 3D scenes: the town, the meeting wall and Relay Bot. They load
 only when they come near the screen, and each has a flat stand-in. Colours, type and layout are in `src/site.css`.
+
+Loading fast: the bar and the headline are in each page's HTML, styled to sit where the finished page puts them
+(`STATIC_STYLE` in `build/pages.ts`), so they show before any script runs. The home page's first script holds only its first
+screen; the rest follows as `HomeRest.tsx`, one section at a time. Without a graphics chip the pictures are still ones.
 
 Staying smooth: `src/scroll.ts` is the one reader for anything that follows the scroll, so nothing writes a style that the
 whole page inherits. `src/frameBudget.ts` lowers the canvases' resolution on a computer that does not keep up.

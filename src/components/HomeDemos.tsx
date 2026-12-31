@@ -22,18 +22,8 @@ import { useMediaQuery } from '@astryxdesign/core/hooks';
 import { CHIPS, demoAnswer } from '../demoAnswers.ts';
 import { LogoMark } from './Logo.tsx';
 import { Icon, type IconName } from './Icon.tsx';
+import { useReducedMotion } from '../reducedMotion.ts';
 import { BotFace, Robot } from './Robot.tsx';
-
-export function useReducedMotion() {
-  const [reduce, setReduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const on = () => setReduce(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return reduce;
-}
 
 // True once the element has been at least half on screen. Stays true: the proof demos play once.
 function useInView<T extends HTMLElement>() {

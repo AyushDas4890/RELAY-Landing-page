@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
-import { AppShell } from '@astryxdesign/core/AppShell';
 import { themes, defaultThemeSlug } from '../astryx-themes.ts';
 import { Glyph, LogoMark } from './Logo.tsx';
 import { CookieBar } from './CookieBar.tsx';
@@ -19,6 +18,8 @@ import { FOOTER, PAGES, pathOf, type Route } from '../routes.ts';
 export { PAGES, pathOf, type FeatureRoute, type Route, type WorkspaceRoute } from '../routes.ts';
 export { scrollToHash } from '../navigation.ts';
 
+const MAIN_ID = 'main';
+
 // Plain clicks on internal links route without a reload; modifier clicks still open new tabs.
 // Catching them on the frame covers every link on the page alike.
 function interceptLinks(e: MouseEvent<HTMLElement>) {
@@ -28,8 +29,8 @@ function interceptLinks(e: MouseEvent<HTMLElement>) {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return;
   e.preventDefault();
-  // The skip link (AppShell's) moves focus itself; there is no address to go to.
-  if (a.dataset.testid === 'skip-to-content') return;
+  // The skip link only moves the focus; there is no address to go to.
+  if (a.classList.contains('skip')) { document.getElementById(MAIN_ID)?.focus(); return; }
   const go = () => navigate(url.pathname + url.search + url.hash);
   // Moving between help articles is reading, not travelling: no curtain.
   const reading = url.pathname.startsWith('/help/') && location.pathname.startsWith('/help');
@@ -167,21 +168,24 @@ export function Closing({ title, text, say, next, onGetStarted }: { title: strin
 }
 
 // The frame every public page shares: always light (whatever the app theme is), the nav on top, the page in
-// AppShell's scrolling main, and the footer under it. `busy` marks a frame that only holds the place while the page's
+// a scrolling main, and the footer under it. `busy` marks a frame that only holds the place while the page's
 // script loads.
 export function SiteFrame({ route, onGetStarted, signedIn, footer = true, busy = false, children }: { route: Route; onGetStarted?: () => void; signedIn?: boolean; footer?: boolean; busy?: boolean; children: ReactNode }) {
   useArrival(busy);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode="light">
-      <AppShell className="site" height="fill" variant="surface" mobileNav={false}
-        topNav={<SiteNav route={route} onGetStarted={onGetStarted} signedIn={signedIn} />}
-        onClickCapture={interceptLinks}>
-        <div className="site-page">
-          {children}
-          {footer && <SiteFooter />}
-        </div>
-        <CookieBar />
-      </AppShell>
+      <div className="site" onClickCapture={interceptLinks}>
+        <a className="skip" href={`#${MAIN_ID}`}>Skip to content</a>
+        <header className="site-top"><SiteNav route={route} onGetStarted={onGetStarted} signedIn={signedIn} /></header>
+        {/* The page scrolls in here, not in the window. It takes focus so that the arrow keys scroll it. */}
+        <main className="site-main" id={MAIN_ID} tabIndex={0}>
+          <div className="site-page">
+            {children}
+            {footer && <SiteFooter />}
+          </div>
+          <CookieBar />
+        </main>
+      </div>
     </Theme>
   );
 }

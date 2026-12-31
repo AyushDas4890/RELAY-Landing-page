@@ -64,7 +64,7 @@ test('the site address comes from SITE_URL, then Vercel, and a wrong one stops t
 test('text is escaped wherever it lands', () => {
   assert.equal(escapeHtml(`<a href="x" title='y'>&`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;');
   // The tags in the page are only the ones build/pages.ts writes; anything from the copy would add to them.
-  const written = new Set(['a', 'code', 'div', 'h1', 'h2', 'h3', 'li', 'main', 'nav', 'ol', 'p', 'ul']);
+  const written = new Set(['a', 'br', 'code', 'div', 'h1', 'header', 'h2', 'h3', 'li', 'main', 'nav', 'ol', 'p', 'ul']);
   for (const p of INDEXED) for (const [, tag] of staticBody(p).matchAll(/<\/?([a-z0-9]+)/gi)) assert.ok(written.has(tag), `${p}: <${tag}>`);
   assert.match(headTags('/', ORIGIN), /Relay puts your team&#39;s chat/);
 });
@@ -74,7 +74,7 @@ test('every page carries its own words without JavaScript, not only a heading an
     const text = staticBody(p).replace(/<nav[\s\S]*?<\/nav>/, '').replace(/<[^>]+>/g, ' ');
     assert.ok(text.split(/\s+/).length > 150, `${p}: ${text.split(/\s+/).length} words`);
   }
-  assert.match(staticBody('/huddles'), /<h1>Talk it through without leaving the channel<\/h1>/);
+  assert.match(staticBody('/huddles'), /<h1>Talk it through <br>without leaving the channel<\/h1>/);
   assert.match(staticBody('/huddles'), /<a href="\/help\/huddles">/);
   assert.match(staticBody('/help/huddles'), /<a href="\/huddles">Huddles page<\/a>/);
 });
@@ -96,8 +96,8 @@ test('structured data names the site on the home page and the trail everywhere e
 test('ownership tags go on the home page only, and only when a code is set', () => {
   assert.equal(ownerTags({ GOOGLE_SITE_VERIFICATION: ' ' }), '');
   const owner = ownerTags({ GOOGLE_SITE_VERIFICATION: 'abc', BING_SITE_VERIFICATION: 'd"e' });
-  assert.match(renderPage(shell, '/', ORIGIN, owner), /name="google-site-verification" content="abc"[\s\S]*name="msvalidate\.01" content="d&quot;e"/);
-  assert.doesNotMatch(renderPage(shell, '/docs', ORIGIN, owner), /verification|msvalidate/);
+  assert.match(renderPage(shell, '/', ORIGIN, { owner }), /name="google-site-verification" content="abc"[\s\S]*name="msvalidate\.01" content="d&quot;e"/);
+  assert.doesNotMatch(renderPage(shell, '/docs', ORIGIN, { owner }), /verification|msvalidate/);
 });
 
 test('help articles carry their whole text, with code marked up', () => {

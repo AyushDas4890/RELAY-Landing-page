@@ -8,8 +8,8 @@ interface Part { read: (v: View) => number; write: (n: number) => void; last: nu
 
 const following = new Map<HTMLElement, { parts: Set<Part>; on: () => void }>();
 
-/** The page scrolls inside AppShell's main, not the window. */
-export const scrollerOf = (el: Element) => el.closest<HTMLElement>('.astryx-layout-content');
+/** The page scrolls inside the frame's main, not the window. */
+export const scrollerOf = (el: Element) => el.closest<HTMLElement>('.site-main');
 
 function update(main: HTMLElement, parts: Iterable<Part>) {
   const view: View = { top: main.getBoundingClientRect().top, height: main.clientHeight, y: main.scrollTop, room: main.scrollHeight - main.clientHeight };

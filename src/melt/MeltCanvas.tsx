@@ -87,7 +87,8 @@ export function MeltCanvas({ make, soft, relief, className, host }: { make: Make
       canvas.insertAdjacentElement('afterend', own);
       let mine: Run | null = null;
       try {
-        mine = live = { canvas: own, stage: { w: parent.clientWidth || 1, h: parent.clientHeight || 1, melt: createMelt(own, soft, relief), still: reducedMotion(), wake }, scene: null };
+        const melt = createMelt(own, soft, relief);
+        mine = live = { canvas: own, stage: { w: parent.clientWidth || 1, h: parent.clientHeight || 1, melt, still: !!melt.flat || reducedMotion(), wake }, scene: null };
         own.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
           if (live !== mine) return;
@@ -120,8 +121,8 @@ export function MeltCanvas({ make, soft, relief, className, host }: { make: Make
       old?.canvas.remove();
     };
 
-    // The page scrolls inside the app shell, and a margin only counts against the box named as root.
-    const root = canvas.closest('.astryx-layout-content');
+    // The page scrolls inside its frame, and a margin only counts against the box named as root.
+    const root = canvas.closest('.site-main');
     let close = false;
     const near = new IntersectionObserver((all) => { close = all[all.length - 1].isIntersecting; if (close) void start(); else stop(); }, { root, rootMargin: '900px 0px' });
     const seen = new IntersectionObserver((all) => { visible = all[all.length - 1].isIntersecting; if (visible) wake(); }, { root, rootMargin: '60px 0px' });

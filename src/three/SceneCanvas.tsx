@@ -3,6 +3,7 @@
 // scene; it renders only while on screen; reduced motion gets a single finished frame. Where it cannot run (no WebGL,
 // or the script does not arrive) the fallback stays.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { hasGraphicsChip } from '../graphics.ts';
 import { isScrolling, onQuality, qualityLevel, reportFrame, whenSettled } from '../frameBudget.ts';
 import { reducedMotion } from '../melt/MeltCanvas.tsx';
 
@@ -77,6 +78,8 @@ export function SceneCanvas({ load, fallback, className }: { load: Load3D; fallb
     const start = async () => {
       if (run) return;
       const mine = run = {}, gone = () => run !== mine;
+      // Not worth fetching three.js for: the flat stand-in is all this computer can show in time.
+      if (!hasGraphicsChip()) { setFailed(true); return; }
       try {
         const make = await loader.current();
         await inLine(async () => {
@@ -112,9 +115,9 @@ export function SceneCanvas({ load, fallback, className }: { load: Load3D; fallb
         if (!dead) setFailed(true);
       }
     };
-    // The page scrolls inside the app shell, and a margin only counts against the box named as root. A scene starts
+    // The page scrolls inside its frame, and a margin only counts against the box named as root. A scene starts
     // well ahead, as its pieces take a moment, and ends further out, so that going back and forth does not restart it.
-    const root = el.closest('.astryx-layout-content');
+    const root = el.closest('.site-main');
     const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) void start(); }, { root, rootMargin: '1100px 0px' });
     const far = new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); }, { root, rootMargin: '1500px 0px' });
     const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); });

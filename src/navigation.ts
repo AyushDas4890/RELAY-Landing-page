@@ -1,6 +1,6 @@
 // Moving between pages without a reload. The browser does a lot for free on a real page load: it names the tab,
 // starts at the top, puts you back where you were when you press Back, and tells screen readers about the new
-// page. The site scrolls inside AppShell's main, not the window, so all of that is done here.
+// page. The site scrolls inside the frame's main, not the window, so all of that is done here.
 import { useEffect, useState } from 'react';
 import type { PageMeta } from './meta.ts';
 import { pathOf, routeFrom, type Route } from './routes.ts';
@@ -11,7 +11,7 @@ declare const __SITE_ORIGIN__: string;
 export const ANNOUNCER_ID = 'site-announcer';
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mainEl = () => document.querySelector('.site-page')?.closest<HTMLElement>('.astryx-layout-content') ?? null;
+const mainEl = () => document.querySelector('.site-page')?.closest<HTMLElement>('.site-main') ?? null;
 
 // Each history entry keeps its own scroll position, so it survives a reload or a trip to another site.
 const savedY = (): number | null => (typeof history.state?.y === 'number' ? history.state.y : null);
@@ -25,6 +25,7 @@ let returnTo = savedY();
 let hasNavigated = false;
 window.addEventListener('popstate', (e) => {
   hasNavigated = true;
+  document.documentElement.classList.remove('is-painted');
   // navigate() sends its own popstate, which is not trusted: that is a link, and a link starts at the top.
   returnTo = e.isTrusted ? savedY() : null;
 });
