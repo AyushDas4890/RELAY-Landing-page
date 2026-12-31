@@ -1,11 +1,12 @@
 // Checks the built site (dist) the way a visitor or a search engine would meet it, without a browser: every page has one
 // heading and the right search tags, every link and anchor goes somewhere, nothing inline that the security policy
-// would refuse, and the first script stays small. Run it after a build with SITE_URL set: npm run check does both.
+// would refuse, and the first scripts stay small. Run it after a build with SITE_URL set: npm run check does both.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-// Compressed size of the site's own first script. It is what a phone waits for, so growing it should be a decision.
-const FIRST_SCRIPT_KB = 48;
+// Compressed size of every script the home page loads before it can run, React included. It is what a phone waits for,
+// so growing it should be a decision.
+const FIRST_SCRIPTS_KB = 125;
 
 const dist = new URL('../dist/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, dist), 'utf8');
@@ -36,9 +37,10 @@ for (const file of pages) {
   }
 }
 
-const first = /<script type="module"[^>]*src="\/(assets\/index-[^"]+)"/.exec(read('index.html'))?.[1];
-const kb = first ? gzipSync(readFileSync(new URL(first, dist))).length / 1000 : NaN;
-if (!(kb <= FIRST_SCRIPT_KB)) problems.push(`the first script is ${kb.toFixed(1)} kB compressed; the limit is ${FIRST_SCRIPT_KB}. Load what the first screen does not need later (see Landing.tsx)`);
+const first = [...read('index.html').matchAll(/<(?:script type="module"|link rel="modulepreload")[^>]*(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+const kb = first.reduce((sum, file) => sum + gzipSync(readFileSync(new URL(file, dist))).length / 1000, 0);
+if (!first.length) problems.push('index.html loads no script');
+if (kb > FIRST_SCRIPTS_KB) problems.push(`the first scripts are ${kb.toFixed(1)} kB compressed; the limit is ${FIRST_SCRIPTS_KB}. Load what the first screen does not need later (see Landing.tsx)`);
 
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-console.log(`${pages.length} pages are fine. First script: ${kb.toFixed(1)} kB of ${FIRST_SCRIPT_KB}.`);
+console.log(`${pages.length} pages are fine. First scripts: ${kb.toFixed(1)} kB of ${FIRST_SCRIPTS_KB}.`);

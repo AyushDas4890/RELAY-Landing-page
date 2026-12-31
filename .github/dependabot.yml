@@ -6,6 +6,13 @@ updates:
     # Small updates arrive together; a new major version gets its own pull request, because it needs a closer look.
     groups:
       minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      # Every 0.x version of three can change how the scenes are lit (0.188 turned Relay Bot's black face grey). Update it
+      # by hand, together with its types, and compare the town, the meeting wall and Relay Bot before and after.
+      - { dependency-name: three, update-types: ['version-update:semver-minor'] }
+      - { dependency-name: '@types/three', update-types: ['version-update:semver-minor'] }
+      # These describe the Node version in package.json's "engines", so they move with it.
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
