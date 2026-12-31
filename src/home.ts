@@ -1,7 +1,7 @@
 // What the home page says, as data: the page (components/Landing.tsx, Teams.tsx) and the plain-text version the build
 // writes (build/pages.ts) share it.
 export const HERO = {
-  title: ['Team management,', 'minus the meetings'],
+  title: ['Relay -', 'Make your way', 'through meetings!'],
   lede: 'Relay puts your team’s chat, docs, tasks and calendar in one place, with a bot that follows up.',
 };
 export const DAY_TITLE = 'How a team runs on Relay, one ordinary Monday';
