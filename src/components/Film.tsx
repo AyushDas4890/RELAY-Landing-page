@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { gsap } from 'gsap';
+import type { Chapter } from '../features.ts';
 import { Icon } from './Icon.tsx';
-import { ENTER, EXIT, T, reduceMotion, typeText, setText } from '../motion.ts';
+import { ENTER, EXIT, T, inSteps, reduceMotion, typeText, setText } from '../motion.ts';
 import { WIDE, canvasWidth, chapterSpan, stillAt } from '../canvas.ts';
 
 // Motion-graphic "films" of the product. Each film is a mock of the real UI and a GSAP timeline with one
@@ -10,7 +11,7 @@ import { WIDE, canvasWidth, chapterSpan, stillAt } from '../canvas.ts';
 // and short clips (one chapter), so a page explains a feature once and then zooms into each step.
 // The mock is laid out at the size it is shown at (see canvas.ts), so timelines measure, never assume.
 
-export interface Chapter { title: string; text: string; brief?: string }
+export type { Chapter };
 export type Q = (selector: string) => Element[];
 export type Build = (q: Q) => gsap.core.Timeline;
 type Tl = gsap.core.Timeline;
@@ -163,9 +164,11 @@ export function Film({ chapters, build, label, height, children }: { chapters: C
   );
 }
 
-// One chapter of a film, for the detail sections under the player. It is mounted when it comes near the
+// One chapter of a film, for the detail sections under the player. It is mounted well before it reaches the
 // screen, plays through once when most of it is in view, then rests on its finished frame. Scrolling it
 // away rewinds it for the next visit. `height` is the canvas height from 400px wide up, and below that.
+// Building a timeline measures and styles every part of the mock, too much for one frame of a scroll, so it is done
+// over several, on a canvas that stays blank until it is ready (features.css).
 export function Clip({ build, chapter, count, height, children }: { build: Build; chapter: number; count: number; height: [number, number]; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const fit = useRef<HTMLDivElement>(null);
@@ -178,23 +181,32 @@ export function Clip({ build, chapter, count, height, children }: { build: Build
   useLayoutEffect(() => {
     if (!shown) return;
     const el = root.current! as Probe;
-    const ctx = gsap.context(() => {
-      const t = prime(build, el.querySelector('.fm-canvas')!);
-      const still = stillAt(marks(t), chapter, count);
-      el._tl = t;
-      if (reduceMotion()) { t.seek(still); return; }
-      const [a] = chapterSpan(marks(t), chapter, count);
-      t.seek(a);
-      run.current = t.tweenFromTo(a, still, { paused: true, ease: 'none' });
-      if (visible.current) run.current.play();
-    }, el);
-    return () => { run.current = null; ctx.revert(); };
+    const ctx = gsap.context(() => undefined, el);
+    let t!: Tl;
+    const later = (f: () => void) => () => { ctx.add(f); };
+    const stop = inSteps([
+      () => undefined, // the frame that lays the mock out has enough to do
+      later(() => { t = build(gsap.utils.selector(el.querySelector('.fm-canvas')!)).pause(); }),
+      // To the end a stretch at a time and back, so its opening state is set (see `prime`).
+      ...[0.15, 0.3, 0.5, 0.75, 1, 0].map((p) => later(() => { t.progress(p); })),
+      later(() => {
+        const still = stillAt(marks(t), chapter, count);
+        el._tl = t;
+        el.dataset.ready = '';
+        if (reduceMotion()) { t.seek(still); return; }
+        const [a] = chapterSpan(marks(t), chapter, count);
+        t.seek(a);
+        run.current = t.tweenFromTo(a, still, { paused: true, ease: 'none' });
+        if (visible.current) run.current.play();
+      }),
+    ]);
+    return () => { stop(); run.current = null; delete el.dataset.ready; ctx.revert(); };
   }, [build, chapter, count, shown]);
 
   useEffect(() => {
     const el = root.current!;
     // The page scrolls inside the app shell, and a margin only counts against the observer's own root.
-    const nearby = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); nearby.disconnect(); } }, { root: el.closest('.astryx-layout-content'), rootMargin: '400px 0px' });
+    const nearby = new IntersectionObserver(([e]) => { if (e.isIntersecting) { startTransition(() => setNear(true)); nearby.disconnect(); } }, { root: el.closest('.astryx-layout-content'), rootMargin: '900px 0px' });
     const inView = new IntersectionObserver(([e]) => {
       visible.current = e.intersectionRatio >= 0.6;
       if (visible.current) run.current?.play();
@@ -233,9 +245,12 @@ export function Bot({ text, className = '', children }: { text?: ReactNode; clas
 }
 
 export const Cursor = () => (
-  <svg className="fm-cursor mo-cursor" width="20" height="22" viewBox="0 0 18 20" aria-hidden>
-    <path d="M2 1.5v14.2l3.9-3.5 2.7 6.1 2.6-1.1-2.6-6h5.6z" fill="#1d1210" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
+  // Wrapped, because GSAP moves a bare SVG to the end of the document and back to measure it, twice restyling the page.
+  <span className="fm-cursor mo-cursor" aria-hidden>
+    <svg width="20" height="22" viewBox="0 0 18 20">
+      <path d="M2 1.5v14.2l3.9-3.5 2.7 6.1 2.6-1.1-2.6-6h5.6z" fill="#1d1210" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  </span>
 );
 
 // The channel's messages, stacked up from the composer. `feedOf` below moves the stack as they land.

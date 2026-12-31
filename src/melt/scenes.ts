@@ -104,14 +104,18 @@ export function glyphScene(control: GlyphControl, start: Picture, opts: { fill?:
         const span = Math.max(1, bottom - top);
         const tone = (y: number) => clamp((y - top) / span);
         kick *= Math.exp(-dt * 3);
+        let busy = !!hover || kick > 0.02;
         const reach = unit * 2.1;
         for (const c of crowd) {
-          if (c.next && (c.wait -= dt) <= 0) {
-            [c.x.to, c.y.to, c.w.to, c.h.to, c.weight.to] = c.next;
-            c.next = null;
+          if (c.next) {
+            busy = true;
+            if ((c.wait -= dt) <= 0) {
+              [c.x.to, c.y.to, c.w.to, c.h.to, c.weight.to] = c.next;
+              c.next = null;
+            }
           }
           if (!stage.still) {
-            c.x.step(dt, 95, 13.5); c.y.step(dt, 95, 13.5);
+            busy = +c.x.step(dt, 95, 13.5) + +c.y.step(dt, 95, 13.5) > 0 || busy;
             c.w.step(dt, 170, 20); c.h.step(dt, 170, 20); c.weight.step(dt, 120, 22);
           }
           // Cells lean away from the pointer and dip a little in the middle of a change.
@@ -147,10 +151,13 @@ export function glyphScene(control: GlyphControl, start: Picture, opts: { fill?:
           turnY.to = hover ? ((hover.x / stage.w) - 0.5) * 1.1 : -0.36 + Math.sin(now * 0.45) * 0.16;
           turnX.to = hover ? ((hover.y / stage.h) - 0.5) * 0.9 : 0.2 + Math.cos(now * 0.37) * 0.07;
           if (!stage.still) { turnY.step(dt, 34, 7); turnX.step(dt, 34, 7); } else { turnY.jump(-0.36); turnX.jump(0.2); }
-          Object.assign(stage.melt.pose, { x: turnX.x, y: turnY.x, thick: unit * 0.42, lift: unit * 0.55, shade: 0.34 });
+          const pose = stage.melt.pose;
+          pose.x = turnX.x; pose.y = turnY.x; pose.thick = unit * 0.42; pose.lift = unit * 0.55; pose.shade = 0.34;
+          if (Math.abs(turnY.v) + Math.abs(turnX.v) > 0.3) busy = true;
         }
         stage.melt.draw(cells);
-        return true;
+        // At rest it only breathes and drifts, which half the frames show just as well.
+        return busy || 30;
       },
     };
   };
@@ -221,7 +228,7 @@ export function skylineScene(opts: { cell: number; base: number; swing: number; 
         }
         stage.melt.soft = cell * 0.085;
         stage.melt.draw(cells);
-        return true;
+        return hover ? true : 60;
       },
     };
   };
@@ -268,7 +275,7 @@ export function dayScene(control: DayControl): MakeScene {
         cells.push(sunX, sunY, sun, sun, lerp(0.02, 0.5, at), lerp(0.24, 0.8, at));
         stage.melt.soft = cell * 0.085;
         stage.melt.draw(cells);
-        return true;
+        return 60;
       },
     };
   };
@@ -319,7 +326,7 @@ export function wordScene(word: string, opts: { night?: boolean; pad?: number } 
         if (!stage.still) cells.push(baton.x.x, baton.y.x, cell * 0.5, cell * 0.5, 0, 0.16, 0.1);
         stage.melt.soft = Math.max(1.2, cell * 0.085);
         stage.melt.draw(cells);
-        return true;
+        return hover ? true : 60;
       },
     };
   };
@@ -327,19 +334,23 @@ export function wordScene(word: string, opts: { night?: boolean; pad?: number } 
 
 // ---------- Changing pages ----------
 
-export interface Wipe { from: { x: number; y: number }; onCovered(): void; onDone(): void }
+export interface Wipe { from: { x: number; y: number }; onCovered(): void; onDone(): void; ready(): boolean }
 
 // The whole window fills with soft pixels, outward from where the visitor pressed, holds while the page behind it
-// changes, and empties the same way.
-export function wipeScene({ from, onCovered, onDone }: Wipe): MakeScene {
-  const FILL = 0.46, HOLD = 0.14;
+// changes, and empties the same way. Putting up a new page can take a few long frames, so it stays closed until frames
+// come quickly again and `ready` agrees, but never more than PATIENCE longer.
+export function wipeScene({ from, onCovered, onDone, ready }: Wipe): MakeScene {
+  const FILL = 0.46, HOLD = 0.14, PATIENCE = 0.5;
   return (stage) => {
     const cells = new CellBuffer(320);
-    let t = 0, covered = false, done = false;
+    let t = 0, covered = false, done = false, before = 0, quick = 0, held = 0;
     return {
-      frame(_, dt) {
+      frame(now, dt) {
         cells.clear();
-        t += dt;
+        quick = now - before < 0.03 ? quick + 1 : 0;
+        before = now;
+        // The clock stands still at the end of the hold while the page is not there yet.
+        if (covered && t + dt > FILL + HOLD && t <= FILL + HOLD && held < PATIENCE && (quick < 3 || !ready())) held += dt; else t += dt;
         const opening = t > FILL + HOLD;
         const cell = clamp(stage.w / 12, 64, 124), nx = Math.ceil(stage.w / cell), ny = Math.ceil(stage.h / cell);
         const far = Math.hypot(Math.max(from.x, stage.w - from.x), Math.max(from.y, stage.h - from.y));

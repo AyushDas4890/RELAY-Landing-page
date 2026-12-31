@@ -3,13 +3,14 @@
 // acts out what the bot does with a prop made of the site's own pictures. Everything moves on springs, so a new act can
 // interrupt the last one at any point.
 import {
-  AmbientLight, BufferAttribute, CanvasTexture, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Shape, SRGBColorSpace, Vector3, WebGLRenderer, type BufferGeometry, type Material,
+  AmbientLight, BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Shape, SRGBColorSpace, Vector3, WebGLRenderer, type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { DAY } from '../melt/engine.ts';
 import { LOGO_PATH, LOGO_SIZE, bitmapOf, cellsOf, sizeOf, type GlyphName } from '../melt/glyphs.ts';
 import type { Scene3D } from './SceneCanvas.tsx';
+import { boxOf, pixelRatio, shadowInk, warm } from './stage.ts';
 
 export type Act = 'wave' | 'remind' | 'recap' | 'answer' | 'welcome' | 'hop';
 export interface MascotControl { act(a: Act): void }
@@ -27,8 +28,10 @@ function picture(w: number, h: number): { g: CanvasRenderingContext2D; map: Canv
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const map = new CanvasTexture(c);
+  // `willReadFrequently` keeps the drawing on the processor: these pictures go to WebGL, and fetching one back from the
+  // graphics card first held it up for a tenth of a second.
   map.colorSpace = SRGBColorSpace;
-  return { g: c.getContext('2d')!, map };
+  return { g: c.getContext('2d', { willReadFrequently: true })!, map };
 }
 function trace<T extends Path>(into: T, d: string, X: (x: number) => number, Y: (y: number) => number): T {
   let x = 0, y = 0;
@@ -47,17 +50,18 @@ class Spring {
   step(dt: number) { this.v += ((this.to - this.x) * this.k - this.v * this.c) * dt; this.x += this.v * dt; return this.x; }
 }
 
-const FACE = { w: 640, h: 400 };
+const FACE = { w: 640, h: 400 }, FACE_SCALE = 0.8;
 interface Look { x: number; y: number; open: number; joy: number; talk: number }
 // The face on the screen: two round eyes that can close or curl up with joy, a smile that opens when it talks, and
 // two warm pixels for cheeks.
 function drawFace(g: CanvasRenderingContext2D, f: Look) {
+  g.setTransform(FACE_SCALE, 0, 0, FACE_SCALE, 0, 0);
   g.clearRect(0, 0, FACE.w, FACE.h);
   const cx = FACE.w / 2 + f.x * 46, cy = FACE.h * 0.45 + f.y * 30;
   g.lineCap = 'round';
   g.fillStyle = g.strokeStyle = '#ffe3c2';
   g.shadowColor = '#ff8a48';
-  g.shadowBlur = 26;
+  g.shadowBlur = 26 * FACE_SCALE;
   for (const side of [-1, 1]) {
     const x = cx + side * 122;
     if (f.joy > 0.5) {
@@ -87,18 +91,20 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // Its shadow is soft enough to be drawn anew for every second frame.
+  renderer.shadowMap.autoUpdate = false;
   const scene = new Scene(), camera = new PerspectiveCamera(26, 1, 0.1, 60);
   const key = new DirectionalLight('#fff3e6', 2.1);
   key.position.set(-4, 8, 8);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4.5, bottom: -3.5, near: 1, far: 24 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.035; key.shadow.radius = 7;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.035; key.shadow.radius = 3.5;
   const rim = new DirectionalLight('#ff9a62', night ? 3.2 : 1.6);
   rim.position.set(5, 3, -5);
   scene.add(key, rim, new AmbientLight('#ffe6d6', night ? 1.45 : 2.1));
 
-  const face = picture(FACE.w, FACE.h), paint = picture(4, 512);
+  const face = picture(FACE.w * FACE_SCALE, FACE.h * FACE_SCALE), paint = picture(4, 512);
   const fill = paint.g.createLinearGradient(0, 0, 0, 512);
   for (const s of DAY) fill.addColorStop(s.at, s.color);
   paint.g.fillStyle = fill;
@@ -109,15 +115,17 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
   const glow = new MeshBasicMaterial({ map: face.map, transparent: true, depthWrite: false });
   const joint = new MeshStandardMaterial({ color: '#4a2a2a', roughness: 0.6 });
   const floorShade = new ShadowMaterial({ color: night ? '#000' : '#5a2010', opacity: night ? 0.5 : 0.22 });
-  const materials: Material[] = [shell, clay, glass, glow, joint, floorShade], made: BufferGeometry[] = [];
+  const materials: Material[] = [shell, clay, glass, glow, joint, floorShade], made: BufferGeometry[] = [], ink = shadowInk();
   const part = (g: BufferGeometry, material: Material, x = 0, y = 0, z = 0) => {
     made.push(g);
     const m = new Mesh(g, material);
     m.castShadow = m.receiveShadow = true;
+    m.customDepthMaterial = ink;
     m.position.set(x, y, z);
     return m;
   };
-  const box = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 8, r);
+  // Steps to a corner go by how large the corner is on screen.
+  const box = (w: number, h: number, d: number, r: number, steps = 5) => new RoundedBoxGeometry(w, h, d, steps, r);
   // A rounded panel, its edges turned over.
   const panel = (w: number, h: number, r: number, depth: number) => {
     const s = new Shape(), x = -w / 2, y = -h / 2, round = 0.07;
@@ -127,85 +135,100 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
   };
 
   const bot = new Group(), torso = new Group(), head = new Group();
-  // Head: a soft block, most of the character, with ear cups for huddles.
-  head.add(part(box(2.6, 2, 1.9, 0.82), shell, 0, 1, 0));
-  head.add(part(panel(2.12, 1.4, 0.5, 0.12), glass, 0, 0.98, 0.84));
-  const screen = part(new PlaneGeometry(2, 1.25), glow, 0, 0.98, 1.04);
-  screen.castShadow = screen.receiveShadow = false;
-  head.add(screen);
-  for (const side of [-1, 1]) {
-    head.add(part(wash(box(0.34, 0.86, 0.86, 0.16), 0.43, -0.43, 0.2, 0.6), clay, side * 1.36, 0.98, 0));
-  }
-  const antenna = part(box(0.13, 0.3, 0.13, 0.06), joint, 0, 2.08, 0), pixel = part(wash(box(0.46, 0.46, 0.46, 0.14), 0.23, -0.23, 0.02, 0.36), clay);
-  head.add(antenna, pixel);
+  const pixel = part(wash(box(0.46, 0.46, 0.46, 0.14), 0.23, -0.23, 0.02, 0.36), clay);
+  head.add(pixel);
   head.position.y = 0.42;
-
-  torso.add(part(box(0.62, 0.3, 0.6, 0.14), joint, 0, 0.36, 0), part(box(1.5, 1.24, 1.16, 0.5), shell, 0, -0.28, 0));
-  // The mark, small, on its chest.
-  const [outline, counter] = LOGO_PATH.split('Z').filter(Boolean), unit = 0.62 / LOGO_SIZE.w;
-  const X = (x: number) => (x - LOGO_SIZE.w / 2) * unit, Y = (y: number) => (LOGO_SIZE.h / 2 - y) * unit;
-  const badge = trace(new Shape(), outline, X, Y);
-  badge.holes.push(trace(new Path(), counter, X, Y));
-  const mark = part(wash(new ExtrudeGeometry(badge, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 3, curveSegments: 6 }), 0.29, -0.29), clay, 0, -0.24, 0.565);
-  torso.add(mark, head);
-
+  torso.add(head);
   // Arms hang from the shoulders; the left one, on the viewer's left, is the one that waves and holds things up.
-  const arms = [-1, 1].map((side) => {
-    const shoulder = new Group();
-    shoulder.position.set(side * 0.78, 0.02, 0.05);
-    shoulder.add(part(box(0.36, 0.72, 0.38, 0.17), shell, 0, -0.26, 0), part(wash(box(0.44, 0.42, 0.44, 0.18), 0.2, -0.2, 0.4, 0.66), clay, 0, -0.68, 0));
-    torso.add(shoulder);
-    return shoulder;
-  });
-  const legs = [-1, 1].map((side) => {
-    const hip = new Group();
-    hip.position.set(side * 0.38, -0.86, 0);
-    hip.add(part(box(0.3, 0.42, 0.32, 0.13), joint, 0, -0.1, 0), part(wash(box(0.62, 0.4, 0.8, 0.18), 0.2, -0.2, 0.6, 0.92), clay, 0, -0.42, 0.09));
-    bot.add(hip);
-    return hip;
-  });
+  const arms = [-1, 1].map((side) => { const g = new Group(); g.position.set(side * 0.78, 0.02, 0.05); torso.add(g); return g; });
+  const legs = [-1, 1].map((side) => { const g = new Group(); g.position.set(side * 0.38, -0.86, 0); bot.add(g); return g; });
   bot.add(torso);
   scene.add(bot);
-
-  // Props: the site's pictures as little solid things, one block per pixel.
-  const props = new Map<Act, Group>();
-  for (const [act, glyph] of Object.entries(PROPS) as [Act, GlyphName][]) {
-    const bitmap = bitmapOf(glyph), { w, h } = sizeOf(bitmap), size = 0.95 / Math.max(w, h), g = new Group();
-    for (const cell of cellsOf(bitmap)) {
-      const at = cell.y / h;
-      g.add(part(wash(box(size * 1.02, size * 1.02, size * 1.4, size * 0.2), size / 2, -size / 2, at * 0.9, Math.min(1, at * 0.9 + 0.12)), clay, (cell.x + 0.5 - w / 2) * size, (h / 2 - cell.y - 0.5) * size, 0));
-    }
-    g.visible = false;
-    scene.add(g);
-    props.set(act, g);
-  }
   const FOOT = -1.48, floor = part(new PlaneGeometry(40, 40), floorShade, 0, FOOT, 0);
   floor.rotation.x = -Math.PI / 2;
   floor.castShadow = false;
   scene.add(floor);
+  const props = new Map<Act, Mesh>();
+
+  // Its body, a few parts at a time.
+  function* build(): Generator<unknown, void> {
+    // Head: a soft block, most of the character, with ear cups for huddles.
+    head.add(part(box(2.6, 2, 1.9, 0.82, 8), shell, 0, 1, 0));
+    yield;
+    const screen = part(new PlaneGeometry(2, 1.25), glow, 0, 0.98, 1.04), ear = wash(box(0.34, 0.86, 0.86, 0.16), 0.43, -0.43, 0.2, 0.6);
+    screen.castShadow = screen.receiveShadow = false;
+    head.add(part(panel(2.12, 1.4, 0.5, 0.12), glass, 0, 0.98, 0.84), screen, part(ear, clay, -1.36, 0.98, 0), part(ear, clay, 1.36, 0.98, 0));
+    head.add(part(box(0.13, 0.3, 0.13, 0.06, 3), joint, 0, 2.08, 0));
+    yield;
+    torso.add(part(box(0.62, 0.3, 0.6, 0.14), joint, 0, 0.36, 0), part(box(1.5, 1.24, 1.16, 0.5, 7), shell, 0, -0.28, 0));
+    // The mark, small, on its chest.
+    const [outline, counter] = LOGO_PATH.split('Z').filter(Boolean), unit = 0.62 / LOGO_SIZE.w;
+    const X = (x: number) => (x - LOGO_SIZE.w / 2) * unit, Y = (y: number) => (LOGO_SIZE.h / 2 - y) * unit;
+    const badge = trace(new Shape(), outline, X, Y);
+    badge.holes.push(trace(new Path(), counter, X, Y));
+    torso.add(part(wash(new ExtrudeGeometry(badge, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 3, curveSegments: 6 }), 0.29, -0.29), clay, 0, -0.24, 0.565));
+    yield;
+    const sleeve = box(0.36, 0.72, 0.38, 0.17), hand = wash(box(0.44, 0.42, 0.44, 0.18), 0.2, -0.2, 0.4, 0.66);
+    for (const arm of arms) arm.add(part(sleeve, shell, 0, -0.26, 0), part(hand, clay, 0, -0.68, 0));
+    const shin = box(0.3, 0.42, 0.32, 0.13, 4), foot = wash(box(0.62, 0.4, 0.8, 0.18), 0.2, -0.2, 0.6, 0.92);
+    for (const leg of legs) leg.add(part(shin, joint, 0, -0.1, 0), part(foot, clay, 0, -0.42, 0.09));
+    yield;
+    for (const kind of Object.keys(PROPS) as Act[]) { prop(kind); yield; }
+  }
+  // Props: the site's pictures as little solid things, one block per pixel, all blocks of a picture in one mesh.
+  function prop(kind: Act) {
+    const bitmap = bitmapOf(PROPS[kind]!), { w, h } = sizeOf(bitmap), size = 0.95 / Math.max(w, h), cells = cellsOf(bitmap);
+    const one = box(size * 1.02, size * 1.02, size * 1.4, size * 0.2, 2), from = one.attributes.position.array, facing = one.attributes.normal.array, n = one.attributes.position.count;
+    const spots = new Float32Array(cells.length * n * 3), normals = new Float32Array(cells.length * n * 3), uv = new Float32Array(cells.length * n * 2);
+    cells.forEach((cell, c) => {
+      const x = (cell.x + 0.5 - w / 2) * size, y = (h / 2 - cell.y - 0.5) * size, top = (cell.y / h) * 0.9, bottom = Math.min(1, top + 0.12);
+      normals.set(facing, c * n * 3);
+      for (let i = 0; i < n; i++) {
+        const k = c * n + i, up = from[i * 3 + 1];
+        spots[k * 3] = from[i * 3] + x; spots[k * 3 + 1] = up + y; spots[k * 3 + 2] = from[i * 3 + 2];
+        uv[k * 2] = 0.5; uv[k * 2 + 1] = 1 - (top + ((size / 2 - up) / size) * (bottom - top));
+      }
+    });
+    one.dispose();
+    const g = new BufferGeometry();
+    for (const [name, list, wide] of [['position', spots, 3], ['normal', normals, 3], ['uv', uv, 2]] as const) g.setAttribute(name, new BufferAttribute(list, wide));
+    const mesh = part(g, clay);
+    mesh.visible = act === kind;
+    scene.add(mesh);
+    props.set(kind, mesh);
+  }
 
   const yaw = new Spring(0, 60, 11), pitch = new Spring(0, 60, 11), roll = new Spring(0, 70, 9), squash = new Spring(0, 260, 13), spin = new Spring(0, 34, 9);
   const open = new Spring(1, 420, 30), joy = new Spring(0, 260, 26), raise = new Spring(0.16, 90, 10), other = new Spring(0.16, 90, 10), held = new Spring(0, 150, 13);
-  let act: Act | null = null, since = 9, blink = 1.5, w = 1, h = 1, look = { x: 0, y: 0 }, height = 0, fall = 0, turns = 0;
+  let act: Act | null = null, since = 9, blink = 1.5, w = 1, h = 1, height = 0, fall = 0, turns = 0, frames = 0, rests = false;
+  const look = { x: 0, y: 0 }, drawn = { x: 9, y: 9, open: 9, joy: 9, talk: 9 }, springs = [yaw, pitch, roll, squash, spin, open, joy, raise, other, held];
   const jump = (v: number) => { if (height <= 0.02) { fall = v; squash.v -= 5; } };
   control.act = (a) => {
-    act = a; since = 0;
+    act = a; since = 0; rests = false;
     if (a === 'hop') { jump(7.4); turns += Math.PI * 2; spin.to = turns; } else jump(a === 'welcome' ? 5.6 : 3.8);
     held.x = 0; held.v = 0;
     for (const [k, g] of props) g.visible = k === a;
   };
   // Watches the pointer wherever it is in the window, not only over its own stage.
+  const place = boxOf(canvas);
   const onMove = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    look = { x: Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (innerWidth * 0.45))), y: Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * 0.4) / (innerHeight * 0.5))) };
+    const r = place.get();
+    look.x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (innerWidth * 0.45)));
+    look.y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height * 0.4) / (innerHeight * 0.5)));
+    rests = false;
   };
   window.addEventListener('pointermove', onMove, { passive: true });
   const spot = new Vector3();
 
   return {
+    *prepare() {
+      yield* build();
+      renderer.initTexture(paint.map);
+      yield* warm(renderer, scene, camera, pixel);
+    },
     resize(width, height2) {
       w = width; h = height2;
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio(w, h, 2));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       const near = Math.tan((camera.fov * Math.PI) / 360);
@@ -214,6 +237,7 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
       camera.updateProjectionMatrix();
     },
     press() { control.act('hop'); },
+    calm: () => rests,
     frame(now, dt) {
       since += dt;
       if (act && since > (act === 'hop' ? 1.3 : 3.8)) act = null;
@@ -235,7 +259,9 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
       joy.to = waving || act === 'hop' ? 1 : 0;
       if ((blink -= dt) < 0) { blink = 2.4 + Math.random() * 3.4; open.x = 0; }
       open.to = act === 'recap' ? 0.72 : 1;
-      for (const s of [yaw, pitch, roll, squash, spin, open, joy, raise, other, held]) s.step(dt);
+      let speed = 0;
+      for (const s of springs) { s.step(dt); speed = Math.max(speed, Math.abs(s.v)); }
+      rests = !act && height === 0 && speed < 0.25;
       if (still) yaw.x = yaw.to;
 
       const flat = squash.x * 0.12;
@@ -254,8 +280,13 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
       pixel.rotation.set(0, still ? 0.4 : now * 0.7, 0);
 
       const read = act === 'recap' ? Math.sin(since * 5) * 0.8 : 0;
-      drawFace(face.g, { x: (still ? 0.3 : look.x) + read, y: still ? 0 : look.y, open: Math.max(0, Math.min(1, open.x)), joy: Math.max(0, Math.min(1, joy.x)), talk: act && act !== 'hop' && since < 1.7 ? Math.abs(Math.sin(since * 11)) : 0 });
-      face.map.needsUpdate = true;
+      // The face is a picture that has to be sent to the graphics card, so only when it looks different.
+      const looks: Look = { x: (still ? 0.3 : look.x) + read, y: still ? 0 : look.y, open: Math.max(0, Math.min(1, open.x)), joy: Math.max(0, Math.min(1, joy.x)), talk: act && act !== 'hop' && since < 1.7 ? Math.abs(Math.sin(since * 11)) : 0 };
+      if (Math.abs(looks.x - drawn.x) + Math.abs(looks.y - drawn.y) + Math.abs(looks.open - drawn.open) + Math.abs(looks.joy - drawn.joy) + Math.abs(looks.talk - drawn.talk) > 0.012) {
+        Object.assign(drawn, looks);
+        drawFace(face.g, looks);
+        face.map.needsUpdate = true;
+      }
 
       bot.updateMatrixWorld(true);
       arms[0].localToWorld(spot.set(0, -0.95, 0));
@@ -266,12 +297,14 @@ export function createMascot(canvas: HTMLCanvasElement, still: boolean, control:
         g.position.set(spot.x - 0.3, spot.y + 0.1 + held.x * 0.5, spot.z + 0.35);
         g.rotation.set(0, 0.2 + Math.sin(now * 1.4) * 0.22 + (1 - held.x) * 3, k === 'remind' ? Math.sin(since * 16) * 0.32 * Math.max(0, 1 - since / 2) : 0);
       }
+      renderer.shadowMap.needsUpdate = frames++ % 2 === 0;
       renderer.render(scene, camera);
     },
     dispose() {
       window.removeEventListener('pointermove', onMove);
+      place.stop();
       for (const g of made) g.dispose();
-      for (const m of materials) m.dispose();
+      for (const m of [...materials, ink]) m.dispose();
       face.map.dispose(); paint.map.dispose();
       key.shadow.map?.dispose();
       renderer.dispose();

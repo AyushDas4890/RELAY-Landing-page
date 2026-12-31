@@ -82,6 +82,8 @@ export function usePageMeta(meta: PageMeta | null) {
     setTag('meta[name="description"]', metaTag('description'), 'content', meta.description);
     setTag('meta[name="robots"]', metaTag('robots'), 'content', meta.canonical ? null : 'noindex');
     setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', __SITE_ORIGIN__ && meta.canonical ? __SITE_ORIGIN__ + meta.canonical : null);
+    // The build describes the page it was written for (build/pages.ts), so that no longer holds after a move.
+    if (hasNavigated) document.head.querySelector('script[type="application/ld+json"]')?.remove();
     const announcer = document.getElementById(ANNOUNCER_ID);
     if (hasNavigated && announcer) announcer.textContent = meta.title;
   }, [meta?.title, meta?.canonical]);

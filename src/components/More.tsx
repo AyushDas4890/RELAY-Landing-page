@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { MeltCanvas } from '../melt/MeltCanvas.tsx';
 import { wordScene } from '../melt/scenes.ts';
-import { CHANGES, PRICING, SECURITY, TEMPLATES, type Template } from '../more.ts';
+import { CHANGES, OPENINGS, PRICING, SECURITY, TEMPLATES, type Template } from '../more.ts';
 import type { MoreRoute } from '../routes.ts';
 import { Cta } from './Cta.tsx';
-import { PageHero } from './PageParts.tsx';
-import { Ledger } from './Steps.tsx';
+import { Guides, PageHero } from './PageParts.tsx';
+import { Ledger } from './Ledger.tsx';
 import { Band, Closing, SiteFrame, scrollToHash } from './Site.tsx';
 import '../more.css';
 
@@ -45,7 +45,7 @@ function TemplatePicker() {
         {TEMPLATES.map((g, gi) => (
           <div key={g.group} role="group" aria-label={g.group}>
             <h2>{g.group}</h2>
-            {g.items.map((t, k) => <button key={t.name} type="button" aria-pressed={at[0] === gi && at[1] === k} onClick={() => pick(gi, k)}>{t.name}</button>)}
+            {g.items.map((t, k) => <button key={t.name} type="button" aria-pressed={at[0] === gi && at[1] === k} onClick={() => pick(gi, k)}><span>{t.name}</span></button>)}
           </div>
         ))}
       </div>
@@ -60,7 +60,7 @@ function TemplatePicker() {
 function Templates({ onGetStarted }: Props) {
   return (
     <SiteFrame route="templates" onGetStarted={onGetStarted}>
-      <PageHero kicker="Templates" title={['Skip the', 'blank page']} lede="Pages, databases, pipelines and workflows that come with Relay. Pick one to see what is inside." glyph="docs" />
+      <PageHero {...OPENINGS.templates} glyph="docs" />
       <Band className="tp-band" bare><div className="col"><TemplatePicker /></div></Band>
       <Closing title="Start from one of these" text="Every template is in the app from the first day." say="Agenda’s ready" next={{ to: 'docs', label: 'Docs' }} onGetStarted={onGetStarted} />
     </SiteFrame>
@@ -75,8 +75,8 @@ function Pricing({ onGetStarted }: Props) {
         <div className="col">
           <div className="price-word"><MeltCanvas make={make} soft={6} /></div>
           <div className="price-copy">
-            <h1 className="t2">Relay is free for the whole team</h1>
-            <p className="lede">One plan with every feature on. No seat limits, and nothing held back behind an upgrade.</p>
+            <h1 className="t2">{OPENINGS.pricing.title}</h1>
+            <p className="lede">{OPENINGS.pricing.lede}</p>
             <div className="actions"><Cta onClick={onGetStarted}>Get started</Cta><Cta kind="quiet" href="/security">See how your data is handled</Cta></div>
           </div>
           <dl className="price-in">{PRICING.included.map((r) => <div key={r.title}><dt>{r.title}</dt><dd>{r.text}</dd></div>)}</dl>
@@ -91,10 +91,11 @@ function Pricing({ onGetStarted }: Props) {
 function Security({ onGetStarted }: Props) {
   return (
     <SiteFrame route="security" onGetStarted={onGetStarted}>
-      <PageHero kicker="Security and privacy" title={['Know who', 'sees what']} lede="Plain answers about your messages, what admins can do, and what happens to your data when you leave." glyph="people">
+      <PageHero {...OPENINGS.security} glyph="people">
         <div className="actions"><Cta href="#who-sees">Who can see what</Cta><Cta kind="quiet" href="#privacy">Your data</Cta></div>
       </PageHero>
       {SECURITY.map((s, k) => <Band key={s.id} id={s.id} className={k === 1 ? 'is-sand' : undefined}><Ledger title={s.title} text={s.text} rows={s.rows} /></Band>)}
+      <Band><Guides path="/security" /></Band>
       <Closing title="Still have a question?" text="The help center has a guide for each of these, for members and for admins." say="I only repeat what you can read" next={{ to: 'help', label: 'Help center' }} onGetStarted={onGetStarted} />
     </SiteFrame>
   );
@@ -103,7 +104,7 @@ function Security({ onGetStarted }: Props) {
 function Changelog({ onGetStarted }: Props) {
   return (
     <SiteFrame route="changelog" onGetStarted={onGetStarted}>
-      <PageHero kicker="What’s new" title="Relay, lately" lede="The changes you would notice, newest first." glyph="calendar" />
+      <PageHero {...OPENINGS.changelog} glyph="calendar" />
       {CHANGES.map((m) => (
         <Band key={m.month} className="log">
           <h2 className="t2">{m.month}</h2>

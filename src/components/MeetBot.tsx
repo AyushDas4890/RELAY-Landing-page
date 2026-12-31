@@ -26,7 +26,7 @@ export function MeetBot() {
         <h2 className="t2">Relay Bot does the chasing</h2>
         <p className="lede">A teammate in every channel. Pick a job and watch, or give it a poke.</p>
         <div role="group" aria-label="What Relay Bot does">
-          {JOBS.map((j, k) => <button key={j.act} type="button" aria-pressed={k === at} onClick={() => pick(k)}>{j.title}</button>)}
+          {JOBS.map((j, k) => <button key={j.act} type="button" aria-pressed={k === at} onClick={() => pick(k)}><span>{j.title}</span></button>)}
         </div>
       </div>
     </div>

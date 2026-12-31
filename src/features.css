@@ -4,6 +4,8 @@
 .fm-film { margin: 0; }
 .fm-stage { overflow: hidden; border-bottom: 1px solid var(--line); }
 .fm-clip { overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(80, 25, 10, .08), 0 24px 48px -24px rgba(90, 20, 10, .45); }
+/* Blank until its timeline is built. Opacity, not visibility: the timeline reads the visibility of what is inside. */
+.fm-clip:not([data-ready]) .fm-canvas { opacity: 0; }
 .fm-fit { position: relative; width: 100%; overflow: hidden; background: #fff; }
 .fm-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--s, 1)); font: 14px/1.45 var(--ap-font); color: var(--ap-ink); text-align: left; }
 .fm-panel { padding: 20px 24px 24px; }
@@ -76,7 +78,8 @@
 .fm-thread header small { color: var(--ap-ink-3); }
 .fm-thread-rule { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ap-ink-3); }
 .fm-thread-rule::after { content: ''; flex: 1; height: 1px; background: var(--ap-line); }
-.fm-cursor { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 2px 2px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+.fm-cursor { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 2px 2px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); will-change: transform; }
+.fm-cursor svg { display: block; }
 
 /* Huddle */
 /* The call docks over the feed: the shared screen fills whatever the bar leaves. */

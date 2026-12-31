@@ -34,6 +34,23 @@ export function offsetIn(el: HTMLElement, box: HTMLElement) {
   return { x, y };
 }
 
+// Work cut into small steps, one step a frame for the whole page however many jobs wait, so that building something
+// off screen never holds up a scroll. Returns the way to call it off.
+const jobs: (() => void)[][] = [];
+let turn = 0;
+function step() {
+  const [job] = jobs;
+  job?.shift()?.();
+  if (job && !job.length) jobs.splice(jobs.indexOf(job), 1);
+  turn = jobs.length ? requestAnimationFrame(step) : 0;
+}
+export function inSteps(steps: (() => void)[]): () => void {
+  const job = [...steps];
+  jobs.push(job);
+  turn ||= requestAnimationFrame(step);
+  return () => { const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1); };
+}
+
 // The pointer glides to an element inside `box`, then presses it. The pressed element dips for a
 // moment, the way a real button answers a click. `shift` is how far a transform has moved the element
 // down from its layout position by then. A target left out of this layout (display: none) is skipped.

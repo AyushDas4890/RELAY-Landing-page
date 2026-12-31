@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "tsc --noEmit",
-    "test": "node --test src/help.test.ts src/security.test.ts src/routes.test.ts src/pages.test.ts src/demoAnswers.test.ts src/board.test.ts src/canvas.test.ts src/workspaceDemo.test.ts src/boot.test.ts src/cookies.test.ts src/cloudflareHeaders.test.ts src/melt/glyphs.test.ts"
+    "test": "node --test src/help.test.ts src/security.test.ts src/routes.test.ts src/pages.test.ts src/guides.test.ts src/tryouts.test.ts src/frameBudget.test.ts src/demoAnswers.test.ts src/board.test.ts src/canvas.test.ts src/workspaceDemo.test.ts src/boot.test.ts src/cookies.test.ts src/cloudflareHeaders.test.ts src/melt/glyphs.test.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.16",

@@ -1,6 +1,8 @@
 // Screen recordings of the real app with a sample team (public/video), taken from a local copy of it. The home page
 // plays all of them in turn, like a small cinema; a feature page shows its own.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { whenSettled } from '../frameBudget.ts';
+import { onScroll, scrollerOf } from '../scroll.ts';
 import { useReducedMotion } from './HomeDemos.tsx';
 
 export type ClipName = 'chat' | 'bot' | 'list' | 'docs' | 'projects' | 'search';
@@ -19,11 +21,15 @@ function Video({ name, playing, onEnded, onTime, loop }: { name: ClipName; playi
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current!;
-    // A browser may refuse to start it (data saver, for one); the poster and the play button are still there.
-    if (playing) v.play().catch(() => undefined); else v.pause();
+    if (!playing) { v.pause(); return; }
+    // Starting a decoder can hold up every frame on the screen for a third of a second, so it waits for a pause in the
+    // scrolling. A browser may refuse to start it (data saver, for one); the poster and the play button are still there.
+    let off = false;
+    void whenSettled(Infinity).then(() => { if (!off) v.play().catch(() => undefined); });
+    return () => { off = true; };
   }, [playing, name]);
   return (
-    <video ref={ref} muted playsInline loop={loop} preload={playing ? 'auto' : 'none'} poster={`/video/${name}.webp`} width={1440} height={900} style={{ '--focus': `${CLIPS[name].focus}%` } as CSSProperties}
+    <video ref={ref} muted playsInline loop={loop} preload="none" poster={`/video/${name}.webp`} width={1440} height={900} style={{ '--focus': `${CLIPS[name].focus}%` } as CSSProperties}
       aria-label={`Recording of Relay. ${CLIPS[name].text}`} onEnded={onEnded} onTimeUpdate={(e) => onTime?.(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}>
       <source src={`/video/${name}.mp4`} type="video/mp4" />
       <source src={`/video/${name}.webm`} type="video/webm" />
@@ -58,12 +64,10 @@ export function Cinema() {
 
   // The screen lies back and stands up as it scrolls into view, and leans a little toward the pointer.
   useEffect(() => {
-    const el = stage.current!, sc = el.closest<HTMLElement>('.astryx-layout-content');
+    const el = stage.current!, sc = scrollerOf(el);
     if (!sc || reduce) return;
-    const on = () => {
-      const r = el.getBoundingClientRect(), view = sc.clientHeight;
-      el.style.setProperty('--rise', String(Math.min(1, Math.max(0, 1 - (r.top - view * 0.12) / (view * 0.75)))));
-    };
+    const rise = onScroll(sc, ({ height }) => Math.min(1, Math.max(0, 1 - (el.getBoundingClientRect().top - height * 0.12) / (height * 0.75))),
+      (n) => el.style.setProperty('--rise', String(n)));
     const lean = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       const r = el.getBoundingClientRect();
@@ -71,11 +75,9 @@ export function Cinema() {
       el.style.setProperty('--ly', String((e.clientY - r.top) / r.height - 0.5));
     };
     const rest = () => { el.style.setProperty('--lx', '0'); el.style.setProperty('--ly', '0'); };
-    on();
-    sc.addEventListener('scroll', on, { passive: true });
     el.addEventListener('pointermove', lean, { passive: true });
     el.addEventListener('pointerleave', rest);
-    return () => { sc.removeEventListener('scroll', on); el.removeEventListener('pointermove', lean); el.removeEventListener('pointerleave', rest); };
+    return () => { rise(); el.removeEventListener('pointermove', lean); el.removeEventListener('pointerleave', rest); };
   }, [reduce, stage]);
 
   return (

@@ -1,0 +1,139 @@
+/* The parts of the site you can use: a channel as a window, and what happens in it. Loaded by components/Room.tsx. */
+
+/* ----- A channel ----- */
+.room { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; overflow: hidden; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgba(80, 25, 10, .08), var(--shadow-high); font-size: 16px; line-height: 24px; }
+.room-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 52px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.room-head b { font-weight: 500; }
+.room-head > span:last-child:not(.room-ws) { margin-left: auto; font-size: 14px; color: var(--ink-2); }
+.room-ws { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font: 500 18px/24px var(--display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.room-feed { display: grid; align-content: end; gap: 16px; min-width: 0; padding: 20px; overflow-y: auto; }
+.room-line { display: flex; align-items: flex-start; gap: 12px; min-width: 0; animation: fade .4s var(--ease); }
+.room-line > :first-child { flex: none; }
+.room-line > div:last-child { min-width: 0; }
+.room-line b { font-weight: 600; }
+.room-line small { margin-left: 8px; font-size: 14px; color: var(--ink-2); }
+.room-line p { overflow-wrap: anywhere; }
+.room-line.is-bot { margin-inline: -8px; padding: 12px 8px; border-radius: 12px; background: #ffeadb; }
+.site-page .room-event { font-size: 14px; line-height: 20px; color: var(--ink-2); text-align: center; animation: fade .4s var(--ease); }
+.room-foot { border-top: 1px solid var(--line); padding: 16px 20px; display: grid; gap: 12px; }
+.room-composer { display: flex; gap: 8px; }
+.room input[type='text'], .first-copy input { width: 100%; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; color: var(--ink); font: 400 16px/24px var(--font-family-body); }
+.room input::placeholder, .first-copy input::placeholder { color: #7d675c; }
+/* styles.css gives every focused field the app's blue glow; the site has its own ring. */
+.site :is(.room, .first-copy, .seats) input:focus { box-shadow: none; }
+.room-composer button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: var(--paper); cursor: pointer; transition: background-color .2s, color .2s; }
+.room-composer button:disabled { background: var(--sand-2); color: #8c766a; cursor: default; }
+.room-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-keys button { min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--sand); color: var(--ink); font: 500 15px/20px var(--font-family-body); cursor: pointer; transition: background-color .2s; }
+.room-keys button:hover { background: var(--sand-2); }
+.room-keys code { padding: 0; border: 0; background: none; color: inherit; font: 500 14px/20px var(--font-family-code); }
+
+/* ----- Beside its words, on the inner pages ----- */
+.tryout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 40px clamp(32px, 6vw, 96px); align-items: center; }
+.tryout-copy { display: grid; gap: 20px; }
+.tryout .room { min-height: 480px; }
+.tryout .room-feed { max-height: 420px; }
+
+/* ----- Huddles: six seats, coloured across the working day ----- */
+.tryout:has(.seats) { grid-template-columns: minmax(0, 1fr); }
+.tryout:has(.seats) .tryout-copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 20px clamp(32px, 6vw, 96px); }
+.seats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 3vw, 44px) clamp(32px, 6vw, 96px); align-items: center; }
+.seats-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 20px); }
+.seats-row button { display: grid; gap: 12px; justify-items: center; color: var(--ink-2); font: 500 16px/20px var(--font-family-body); cursor: pointer; }
+.seats-row b { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 30%; box-shadow: inset 0 0 0 2px #cbb5a4; font: 500 clamp(28px, 6vw, 88px)/1 var(--display); letter-spacing: -.04em; color: var(--ink); transition: background-color .25s, box-shadow .25s, transform .35s var(--ease); }
+.seats-row button:hover b { background: var(--sand-2); }
+.seats-row button[aria-pressed='true'] { color: var(--ink); }
+.seats-row button[aria-pressed='true'] b { background: color-mix(in oklab, #ffb880, #ef6a8c calc(var(--at) * 100%)); box-shadow: none; }
+.seats-row button:active b { transform: scale(.96); }
+.seats-time { display: grid; gap: 16px; }
+.seats-time label { display: grid; gap: 4px; min-height: 100px; align-content: end; font: 500 clamp(40px, 4.4vw, 64px)/1 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.seats-time small { order: -1; font: 400 16px/24px var(--font-family-body); letter-spacing: 0; color: var(--ink-2); }
+.seats-time input { appearance: none; width: 100%; height: 32px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) 0 50% / var(--fill) 2px no-repeat, linear-gradient(#cbb5a4, #cbb5a4) 0 50% / 100% 2px no-repeat; cursor: pointer; }
+.seats-time input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border: 0; border-radius: 30%; background: var(--ember); }
+.seats-time input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 30%; background: var(--ember); }
+.tryout .seats .room { min-height: 0; }
+.seats .room-feed { min-height: 116px; align-content: center; }
+
+/* ----- Search ----- */
+.ctrlk { grid-template-rows: auto 1fr; }
+.ctrlk-field:focus-within { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 20px 20px 0 0; }
+.site .ctrlk-field input:focus-visible { outline: none; }
+.ctrlk-field { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.ctrlk-field .icon { flex: none; color: var(--ink-2); }
+.room .ctrlk-field input[type='text'] { padding: 0; border: 0; border-radius: 6px; font-size: 20px; }
+.ctrlk-field kbd { flex: none; padding: 4px 8px; border-radius: 8px; background: var(--ink); color: #ffd9bb; font: 500 14px/20px var(--font-family-code); }
+.ctrlk .room-feed { align-content: start; max-height: none; }
+.ctrlk-found { display: grid; align-content: start; gap: 12px; padding: 20px; }
+.ctrlk-names { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ctrlk-names span { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.ctrlk li button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: calc(100% + 24px); margin-inline: -12px; padding: 12px; border-radius: 12px; color: var(--ink); font: 400 16px/24px var(--font-family-body); text-align: start; cursor: pointer; transition: background-color .15s; }
+.ctrlk li button:hover { background: var(--sand); }
+.ctrlk li small { flex: none; font-size: 14px; color: var(--ink-2); }
+.ctrlk li .is-best { background: #ffeadb; font-weight: 500; }
+.ctrlk li .is-best:hover { background: #ffdfc8; }
+.ctrlk li .is-best span small { display: block; font-weight: 400; }
+.ctrlk-here { margin-inline: -8px; padding: 8px; border-radius: 12px; background: #ffd3ad; }
+.ctrlk-back { justify-self: start; min-height: 40px; color: var(--ink); font: 500 15px/20px var(--font-family-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* ----- Home: pick a team ----- */
+.teams-stage { display: grid; background: linear-gradient(#ffeedd, #ffd9ba); }
+.teams-room { grid-area: 1 / 1; display: grid; grid-template-rows: 1fr auto; min-width: 0; visibility: hidden; }
+.teams-room.is-on { visibility: visible; }
+.teams-room .room { align-self: center; margin: clamp(24px, 3vw, 44px); }
+.teams-room:not(.is-on) :is(.room-line, .room-event) { animation: none; }
+.teams-room dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid rgba(90, 30, 15, .13); }
+.teams-room dl > div { padding: 20px 20px 24px; }
+.teams-room dl > div + div { border-left: 1px solid rgba(90, 30, 15, .13); }
+.teams-room dt { font-weight: 500; }
+.teams-room dd { font-size: 15px; line-height: 22px; color: #59433a; }
+.room .strip { margin: 0 20px 20px; font-size: 15px; line-height: 20px; }
+.strip small { font-size: 14px; color: var(--ink-2); }
+.strip.is-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.strip.is-board > div { display: grid; align-content: start; gap: 8px; }
+.site-page .strip.is-board p { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: var(--sand); font-size: 15px; line-height: 20px; }
+.room .strip.is-line ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.strip.is-line li { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: var(--sand); font-weight: 500; }
+.strip.is-line li small { font-weight: 400; }
+.strip.is-line .is-now { background: var(--ink); color: var(--paper); } .strip.is-line .is-now small { color: var(--peach); }
+.strip.is-list { padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.strip.is-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.strip.is-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.strip.is-list i { flex: none; width: 18px; height: 18px; border-radius: 30%; box-shadow: inset 0 0 0 2px #cbb5a4; }
+.strip.is-list .is-done { color: var(--ink-2); text-decoration: line-through; } .strip.is-list .is-done i { background: var(--ember); box-shadow: none; }
+.strip.is-list small { margin-left: auto; }
+
+/* ----- Home: the first minute ----- */
+#start > .col { padding: 0; }
+.first { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.first-copy { display: grid; align-content: start; gap: 20px; padding-top: clamp(56px, 7vw, 104px); }
+.first-copy > :is(.t2, .lede) { padding-inline: var(--pad); }
+.first-copy ol { margin-top: clamp(16px, 2vw, 32px); }
+.first-copy li { position: relative; display: grid; gap: 8px; padding: 24px var(--pad) 28px calc(var(--pad) + 34px); border-top: 1px solid var(--line); }
+.first-copy li::before { content: ''; position: absolute; left: var(--pad); top: 32px; width: 16px; height: 16px; border-radius: 30%; box-shadow: inset 0 0 0 2px #cbb5a4; transition: background-color .25s, box-shadow .25s; }
+.first-copy li.is-done::before { background: var(--ember); box-shadow: none; }
+.first-copy li p { color: var(--ink-2); }
+.first-copy :is(input, .first-share) { margin-top: 8px; max-width: 340px; }
+.first-share { justify-self: start; min-height: 48px; padding: 0 20px; border-radius: 12px; background: var(--ink); color: var(--paper); font: 500 16px/24px var(--font-family-body); cursor: pointer; transition: background-color .2s, color .2s; }
+.first-share[aria-pressed='true'] { background: #ffeadb; color: var(--ink); }
+.first-stage { display: grid; align-items: center; padding: clamp(24px, 4vw, 64px); border-left: 1px solid var(--line); background: linear-gradient(#ffd9ba, #f6b3bd); }
+.first-stage .room { height: clamp(460px, 44vw, 560px); }
+.first-real { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; font-size: 15px; color: var(--ink-2); }
+.first-real .cta { animation: fade .4s var(--ease); }
+
+@media (max-width: 960px) {
+  .tryout, .tryout:has(.seats) .tryout-copy, .seats, .first { grid-template-columns: minmax(0, 1fr); }
+  .tryout { gap: 32px; }
+  .first-stage { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 720px) {
+  .seats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .seats-row b { font-size: 44px; }
+  .teams-room .room { margin: 16px; }
+  .teams-room dl { grid-template-columns: minmax(0, 1fr); }
+  .teams-room dl > div { padding: 12px 20px; } .teams-room dl > div + div { border-left: 0; border-top: 1px solid rgba(90, 30, 15, .13); }
+  .strip.is-board { gap: 8px; } .site-page .strip.is-board p { padding: 8px; overflow-wrap: anywhere; }
+  .strip.is-line li { padding: 8px; font-size: 14px; }
+  .ctrlk li button { display: grid; gap: 4px; }
+  .ctrlk-field kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .room-line, .site-page .room-event { animation: none; } }

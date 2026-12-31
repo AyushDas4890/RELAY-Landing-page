@@ -158,10 +158,14 @@
 .wk-bar small { font-size: 14px; white-space: nowrap; }
 
 /* ----- What you get: three leads with a picture, then a ruled list ----- */
-.wk-leads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-inline: calc(-1 * var(--pad)); border-top: 1px solid var(--line-2); margin-bottom: calc(-1 * clamp(64px, 8.5vw, 128px)); }
+.wk-leads { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); margin-inline: calc(-1 * var(--pad)); border-top: 1px solid var(--line-2); margin-bottom: calc(-1 * clamp(64px, 8.5vw, 128px)); }
+/* The first fact leads: twice the height, its piece of the product drawn large. The other two sit beside it. */
+.wk-lead:first-child { grid-row: span 2; border-right: 1px solid var(--line-2); }
+.wk-lead:first-child .wk-shot { zoom: 1.3; }
+.wk-lead:first-child .t3 { font-size: clamp(28px, 3vw, 44px); }
 .wk-lead { display: grid; grid-template-rows: 1fr auto; min-width: 0; }
-.wk-lead + .wk-lead { border-left: 1px solid var(--line-2); }
-.wk-lead-top { display: grid; align-items: center; min-width: 0; min-height: 340px; padding: 28px clamp(18px, 2.2vw, 32px); background: color-mix(in oklab, #ffc796, #ef9aae calc(var(--day) * 100%)); }
+.wk-lead:last-child { border-top: 1px solid var(--line-2); }
+.wk-lead-top { display: grid; align-items: center; min-width: 0; min-height: 250px; padding: 28px clamp(18px, 2.2vw, 32px); background: color-mix(in oklab, #ffc796, #ef9aae calc(var(--day) * 100%)); }
 .wk-lead-text { display: grid; align-content: start; gap: 8px; padding: 28px var(--pad) 40px; }
 .wk-lead-text p { color: var(--ink-2); }
 .wk-shot { display: grid; gap: 12px; padding: 18px 20px; border-radius: 18px; background: #fff; box-shadow: 0 24px 48px -24px rgba(90, 20, 10, .5); font-size: 15px; line-height: 22px; color: var(--ink); }
@@ -196,7 +200,7 @@
 @keyframes wk-blink { 50% { opacity: 0; } }
 @media (max-width: 860px) {
   .wk-leads { grid-template-columns: minmax(0, 1fr); }
-  .wk-lead + .wk-lead { border-left: 0; border-top: 1px solid var(--line-2); }
+  .wk-lead:first-child { border-right: 0; } .wk-lead:first-child .wk-shot { zoom: 1; } .wk-lead + .wk-lead { border-top: 1px solid var(--line-2); }
   .wk-lead-top { min-height: 0; }
 }
 @media (max-width: 640px) {
@@ -247,3 +251,8 @@
 
 .tone-sand { --tone: var(--sand-2); } .tone-sun { --tone: #ffcfa4; } .tone-leaf { --tone: #d7e8cc; } .tone-rose { --tone: #fbd3dc; }
 .wk-col-name, .wk-tl-row.is-head, .wk-day-name, .wk-b.is-heading { font-weight: 500; letter-spacing: -.02em; }
+
+/* How to start, as one sentence with its pictures in it */
+.site-page .start-line { max-width: 21em; font: 500 clamp(28px, 3.7vw, 56px)/1.22 var(--display); letter-spacing: -.032em; color: var(--ink); text-wrap: pretty; }
+.start-line .glyph { display: inline-block; width: .9em; height: .9em; margin-inline: .06em; vertical-align: -.1em; }
+.start-line kbd { display: inline-block; min-width: 1.15em; margin-inline: .12em; padding: 0 .2em; border-radius: .28em; background: var(--ink); color: var(--peach); font: 500 .74em/1.4 var(--font-family-code); letter-spacing: 0; text-align: center; vertical-align: .06em; }

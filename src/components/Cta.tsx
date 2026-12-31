@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from 'react';
 type Props = { children: ReactNode; kind?: 'primary' | 'quiet'; className?: string } & ({ href: string; onClick?: never } | { href?: never; onClick: (e: MouseEvent) => void });
 
 export function Cta({ children, kind = 'primary', className, href, onClick }: Props) {
+  const inside = <>{kind === 'primary' && <i aria-hidden />}{children}</>;
   const name = `cta is-${kind}${className ? ` ${className}` : ''}`;
-  return href !== undefined ? <a className={name} href={href}>{children}</a> : <button type="button" className={name} onClick={onClick}>{children}</button>;
+  return href !== undefined ? <a className={name} href={href}>{inside}</a> : <button type="button" className={name} onClick={onClick}>{inside}</button>;
 }

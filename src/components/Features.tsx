@@ -1,13 +1,15 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { gsap } from 'gsap';
-import { Film, Clip, Win, Msg, Bot, Cursor, Day, Feed, Typing, feedOf, typeInto, eraseText, type Build, type Chapter, type Q } from './Film.tsx';
+import { Film, Clip, Win, Msg, Bot, Cursor, Day, Feed, Typing, feedOf, typeInto, eraseText, type Build, type Q } from './Film.tsx';
 import { ENTER, EXIT, T, arrive, pointAt, typing } from '../motion.ts';
 import { Icon } from './Icon.tsx';
 import { Cta } from './Cta.tsx';
-import { PageHero, Panel, type Title } from './PageParts.tsx';
+import { Guides, PageHero, Panel } from './PageParts.tsx';
 import { Recording, type ClipName } from './Recordings.tsx';
-import { Ledger } from './Steps.tsx';
-import { Band, Closing, PAGE_GLYPHS, SiteFrame, scrollToHash, type FeatureRoute } from './Site.tsx';
+import { Ledger } from './Ledger.tsx';
+import { CtrlK, Seats, SetOff } from './Tryouts.tsx';
+import { Band, Closing, PAGE_GLYPHS, SiteFrame, pathOf, scrollToHash, type FeatureRoute } from './Site.tsx';
+import { FACTS_TITLE, FEATURE_PAGES, STEPS_TITLE } from '../features.ts';
 import '../features.css';
 
 // Point at an element on the canvas: the cursor glides there, then presses it.
@@ -27,13 +29,6 @@ const types = (tl: gsap.core.Timeline, q: Q, line: string, at: number | string, 
 };
 
 // ======================= Overview =======================
-
-const OVERVIEW_CHAPTERS: Chapter[] = [
-  { title: 'Post in a channel', text: 'Every team and project gets a channel. Messages land in order, with names and times, for everyone in it.' },
-  { title: 'Branch into a thread', text: 'Reply to one message and the side conversation moves into a thread, so the channel stays readable.' },
-  { title: 'Mention a teammate', text: 'Type @ and a name. That person gets notified, and the mention stands out in the message.' },
-  { title: 'Get the recap', text: 'Press Recap and Relay Bot sums up what was said, so anyone catching up reads one message first.' },
-];
 
 function OverviewMock() {
   return (
@@ -113,13 +108,6 @@ const overviewBuild: Build = (q) => {
 };
 
 // ======================= Huddles =======================
-
-const HUDDLE_CHAPTERS: Chapter[] = [
-  { title: 'Start a huddle', text: 'Press the headphones in any channel header, or type /huddle. The call starts in that channel straight away.', brief: 'Press the headphones, or type /huddle.' },
-  { title: 'Teammates join', text: 'Anyone in the channel can join, up to six at a time. A ring shows who is speaking.', brief: 'Up to six at a time. A ring shows who is speaking.' },
-  { title: 'Share your screen', text: 'One click puts your screen in front of everyone, in a large tile with your name on it.', brief: 'One click puts your screen in front of everyone.' },
-  { title: 'Notes land in the channel', text: 'When a huddle of 2 minutes or more ends, Relay Bot posts how long it ran, who joined, and any action items written in the chat.', brief: 'How long it ran, who joined, and any action items.' },
-];
 
 function HuddleMock() {
   return (
@@ -215,13 +203,6 @@ const huddleBuild: Build = (q) => {
 
 // ======================= Workflows =======================
 
-const WORKFLOW_CHAPTERS: Chapter[] = [
-  { title: 'Pick a trigger', text: 'A workflow starts on a keyword like !incident, when someone joins a channel, or on a schedule such as weekdays at 9:30.', brief: 'A keyword, someone joining, or a set time.' },
-  { title: 'Write the reply', text: 'Say what Relay Bot should post, in the channel where the workflow fired. Keyword replies open a thread people can answer.', brief: 'What Relay Bot posts when it fires.' },
-  { title: 'Add a branch', text: 'Give one condition a different answer. If the message contains sev1, the bot escalates instead.', brief: 'A different answer when a word like sev1 appears.' },
-  { title: 'Watch it run', text: 'Someone types the keyword and the bot posts the reply. Nobody has to find it and paste it in.', brief: 'Someone types the keyword and the bot answers.' },
-];
-
 function WorkflowMock() {
   return (
     <>
@@ -308,13 +289,6 @@ const workflowBuild: Build = (q) => {
 
 // ======================= Search =======================
 
-const SEARCH_CHAPTERS: Chapter[] = [
-  { title: 'Press Ctrl K', text: 'From anywhere in Relay, Ctrl K (⌘K on a Mac) opens search over everything you can see.' },
-  { title: 'Type to filter', text: 'People, channels, pages and messages narrow down with every letter you type.' },
-  { title: 'Ask a question', text: 'End your search with a question mark and Relay puts the message that best answers it on top.' },
-  { title: 'Jump to the message', text: 'Pick a result and Relay opens the channel or thread right at that message.' },
-];
-
 function SearchMock() {
   return (
     <>
@@ -397,107 +371,12 @@ const searchBuild: Build = (q) => {
 
 // ======================= Page content =======================
 
-// `height` sizes the step's clip to its story: from 400px wide up, and on narrower screens (see Clip).
-interface Detail { chapter: number; height: [number, number]; title: string; text: string; points: string[] }
-interface Fact { title: string; text: string }
-interface PageDef {
-  eyebrow: string;
-  title: Title;
-  lede: string;
-  film: { label: string; chapters: Chapter[]; build: Build; Mock: () => ReactNode; height: { wide: number; compact: number } };
-  details: Detail[];
-  facts: Fact[];
-  next: FeatureRoute;
-}
-
-const PAGE_DEFS: Record<FeatureRoute, PageDef> = {
-  overview: {
-    eyebrow: 'Overview',
-    title: ['Every conversation,', 'in one calm place'],
-    lede: 'Relay is team chat built around channels, with threads, huddles, canvases and a bot that posts recaps and reminders.',
-    film: { label: 'A morning in #launch', chapters: OVERVIEW_CHAPTERS, build: overviewBuild, Mock: OverviewMock, height: { wide: 520, compact: 440 } },
-    details: [
-      { chapter: 0, height: [340, 340], title: 'One room per team, project or topic', text: 'Public channels anyone can find, private channels for the few who need them, and direct messages for everything in between.', points: ['Public and private channels', 'Direct messages, one to one or in a small group', 'Starred channels and custom sidebar sections'] },
-      { chapter: 1, height: [360, 400], title: 'Side conversations stay on the side', text: 'Reply to any message to start a thread. The channel shows a reply count, and the full discussion opens in a panel beside it.', points: ['Reply counts on the parent message', 'Thread panel next to the channel', 'Pin and save any message'] },
-      { chapter: 2, height: [340, 340], title: 'Reach the right person', text: 'An @mention notifies that teammate and shows up in their Activity view, so a question does not get buried.', points: ['@mentions and reactions in Activity', 'Per-channel notification levels', 'Do not disturb for 30 minutes up to a day'] },
-      { chapter: 3, height: [340, 380], title: 'Catch up in one message', text: 'Recap sums up a channel in one message. The same bot answers questions, sends reminders and posts huddle notes.', points: ['Channel recaps and thread summaries', 'Daily recaps and file summaries', 'Answers from your own messages'] },
-    ],
-    facts: [
-      { title: 'History you can search', text: 'Scroll back as far as you like. Messages stay unless an admin sets a retention period.' },
-      { title: 'Huddles', text: 'Voice, camera and screen share from any channel.' },
-      { title: 'Canvases', text: 'Keep the plan next to the conversation about it.' },
-      { title: 'Tasks with an owner', text: 'Every task has a status, an assignee and a due date.' },
-      { title: 'Workflows', text: 'The bot replies to a keyword, a join or the clock.' },
-      { title: 'Reminders', text: 'Schedule a message, or type /remind.' },
-      { title: 'Search that answers', text: 'Press Ctrl K and end with a question mark.' },
-      { title: 'Private when it needs to be', text: 'Private channels, guests and user groups.' },
-      { title: 'Admin controls', text: 'Custom roles, invites and moderation.' },
-    ],
-    next: 'huddles',
-  },
-  huddles: {
-    eyebrow: 'Huddles',
-    title: ['Talk it through', 'without leaving the channel'],
-    lede: 'A huddle is a quick call that lives inside a channel. Start one in a click, turn on your camera or share your screen, and Relay Bot posts the notes when you hang up.',
-    film: { label: 'A huddle in #design', chapters: HUDDLE_CHAPTERS, build: huddleBuild, Mock: HuddleMock, height: { wide: 520, compact: 460 } },
-    details: [
-      { chapter: 0, height: [340, 360], title: 'One click from any conversation', text: 'The headphones button sits in every channel header. Typing /huddle in the composer does the same. The sidebar marks the channel as live so others can find you.', points: ['Headphones button in the channel header', '/huddle from the message composer', 'Live indicator in the sidebar and the Huddles view'] },
-      { chapter: 1, height: [340, 360], title: 'Up to six voices, peer to peer', text: 'Audio travels directly between browsers over WebRTC. Speaking rings and level meters show who is talking.', points: ['Up to 6 people in a huddle', 'Direct browser-to-browser audio', 'Mute and unmute in one click'] },
-      { chapter: 2, height: [440, 480], title: 'Show the work instead of describing it', text: 'Share your screen and everyone in the huddle sees it in a large tile, with your name on it. Stop sharing any time without leaving.', points: ['Full screen, window or tab', 'Shown to everyone in the huddle', 'Stop sharing without hanging up'] },
-      { chapter: 3, height: [440, 440], title: 'The notes post themselves', text: 'When a huddle of 2 minutes or more ends (or one with chat during the call), Relay Bot posts its length, who joined, and any message from the huddle that reads like an action item.', points: ['Duration and participants', 'Messages shared during the huddle', 'Action items picked from the chat'] },
-    ],
-    facts: [
-      { title: 'Up to 6 people', text: 'Sized for a working session.' },
-      { title: 'Peer to peer', text: 'WebRTC audio straight between browsers.' },
-      { title: 'Screen share', text: 'One click, visible to everyone in the call.' },
-      { title: 'Camera and mute', text: 'Turn your camera on, or mute in one click.' },
-      { title: 'Chat alongside', text: 'The channel keeps working during the call.' },
-      { title: 'Automatic notes', text: 'Posted after a huddle of 2 minutes or more.' },
-    ],
-    next: 'workflows',
-  },
-  workflows: {
-    eyebrow: 'Workflows',
-    title: ['Hand the busywork', 'to Relay Bot'],
-    lede: 'Workflows let the bot welcome people, run standups, triage incidents and answer the questions that keep coming up.',
-    film: { label: 'Building an incident workflow', chapters: WORKFLOW_CHAPTERS, build: workflowBuild, Mock: WorkflowMock, height: { wide: 520, compact: 520 } },
-    details: [
-      { chapter: 0, height: [320, 320], title: 'Three ways to start', text: 'Fire on a keyword in any channel or one channel, when someone joins a channel, or at a set time, with an option for weekdays only.', points: ['Keyword, like !standup or !it', 'Someone joins a channel', 'Schedule, such as weekdays at 9:30'] },
-      { chapter: 1, height: [320, 340], title: 'Write the reply once', text: 'Write the message the bot should send. It answers in the channel where the trigger happened, so people can reply right there.', points: ['Posted by Relay Bot in the channel', 'Turn any workflow on or off', 'Edit or delete from the Workflow Builder'] },
-      { chapter: 2, height: [420, 460], title: 'A different answer when it matters', text: 'Add a condition and a second reply. If the triggering message contains a word, like sev1 or password, the bot sends that reply instead.', points: ['One condition per workflow', 'Matches words in the message', 'Escalate, route or redirect'] },
-      { chapter: 3, height: [340, 360], title: 'It runs for the whole team', text: 'Once published, the workflow runs for everyone. Nobody has to remember the template, the on-call rota or the reset link.', points: ['Runs for the whole workspace', 'Works in threads and channels', 'Pairs with /remind and scheduled messages'] },
-    ],
-    facts: [
-      { title: 'Standup check-in', text: 'Keyword !standup asks the three standup questions.' },
-      { title: 'Daily standup', text: 'Weekdays at 9:30 in #general.' },
-      { title: 'Incident triage', text: '!incident, with a sev1 branch that escalates.' },
-      { title: 'IT help desk', text: '!it, with a branch for password resets.' },
-      { title: 'Celebrate wins', text: '!win gets a cheer from Relay Bot.' },
-      { title: 'Reminders', text: '/remind me stretch in 10m, and scheduled messages.' },
-    ],
-    next: 'search',
-  },
-  search: {
-    eyebrow: 'Search',
-    title: ['Find anything', 'from one shortcut'],
-    lede: 'Ctrl K searches every channel, person, page and message you can see. Ask a question and Relay puts the best answer on top.',
-    film: { label: 'Searching #launch', chapters: SEARCH_CHAPTERS, build: searchBuild, Mock: SearchMock, height: { wide: 520, compact: 460 } },
-    details: [
-      { chapter: 0, height: [380, 340], title: 'Opens from anywhere', text: 'Ctrl K on Windows and Linux, ⌘K on a Mac, or the search bar at the top of the app. It opens over whatever you are doing and closes with Escape.', points: ['Ctrl K or ⌘K from anywhere', 'Search bar in the top bar', 'Escape to close'] },
-      { chapter: 1, height: [380, 400], title: 'People, channels, docs and messages together', text: 'Results narrow with every letter: people and channels by name, then pages, files and the newest matching messages across the workspace.', points: ['People and channels by name', 'Pages, files and messages by their text', 'Newest messages first'] },
-      { chapter: 2, height: [320, 360], title: 'Ask, and get the message that answers', text: 'End a search with a question mark. Relay compares your question with what people have said and puts the best answer at the top.', points: ['Works on any question ending in ?', 'Answers from your own conversations', 'Shows who said it and where'] },
-      { chapter: 3, height: [320, 320], title: 'Straight to the message', text: 'Pick any result and Relay opens that channel or thread at the message, so you see it with the conversation around it.', points: ['Opens threads in place', 'Keeps the surrounding context', 'Save messages for later with the star'] },
-    ],
-    facts: [
-      { title: 'Ctrl K / ⌘K', text: 'Opens from anywhere in the app.' },
-      { title: 'People and channels', text: 'Jump to a DM or channel by name.' },
-      { title: 'Every message', text: 'Search covers the whole history, not just what is on screen.' },
-      { title: 'Best answer', text: 'Ask with a question mark.' },
-      { title: 'Saved for later', text: 'Star a message to keep it in Later.' },
-      { title: 'Pinned messages', text: 'Keep the important ones at hand.' },
-    ],
-    next: 'overview',
-  },
+// The film of each page: its timeline, its set and how tall it stands.
+const FILMS: Record<FeatureRoute, { build: Build; Mock: () => ReactNode; height: { wide: number; compact: number } }> = {
+  overview: { build: overviewBuild, Mock: OverviewMock, height: { wide: 520, compact: 440 } },
+  huddles: { build: huddleBuild, Mock: HuddleMock, height: { wide: 520, compact: 460 } },
+  workflows: { build: workflowBuild, Mock: WorkflowMock, height: { wide: 520, compact: 520 } },
+  search: { build: searchBuild, Mock: SearchMock, height: { wide: 520, compact: 460 } },
 };
 
 const NEXT_LABEL: Record<FeatureRoute, string> = { overview: 'Overview', huddles: 'Huddles', workflows: 'Workflows', search: 'Search' };
@@ -509,27 +388,15 @@ const MASCOT_SAYS: Record<FeatureRoute, string> = {
   workflows: 'I will take the busywork',
   search: 'Ask me with a question mark',
 };
-// Triggers for the workflow recipes, in the order of the workflow facts.
-const RECIPE_CODES = ['!standup', 'Weekdays 9:30', '!incident', '!it', '!win', '/remind'];
-// The keys that go with a search fact, in the order of the search facts.
-const SEARCH_KEYS = ['Ctrl K', '', '', '?', '', ''];
-
 // Recordings of the real app that show the same feature.
 const RECORDED: Partial<Record<FeatureRoute, ClipName[]>> = { overview: ['chat', 'list'], workflows: ['bot'], search: ['search'] };
-
-const STEPS_TITLE: Record<FeatureRoute, string> = { overview: 'How Relay works, step by step', huddles: 'From a click to the notes', workflows: 'Build one in four moves', search: 'From shortcut to answer' };
-const FACTS_TITLE: Record<FeatureRoute, [string, string]> = {
-  overview: ['Everything on from day one', 'Nothing to switch on first. This is what your organisation gets.'],
-  huddles: ['Huddles at a glance', ''],
-  workflows: ['Recipes teams start with', 'Each one is a trigger and a reply. Copy the trigger, change the words, publish.'],
-  search: ['Search at a glance', ''],
-};
 
 // A feature page: its picture, the film of the feature in use, the film again one step at a time, and the facts. The
 // steps are laid out per page: alternating rows (Overview, Workflows) or a two by two grid (Huddles, Search).
 export function FeaturePage({ page, onGetStarted }: { page: FeatureRoute; onGetStarted: () => void }) {
-  const def = PAGE_DEFS[page];
-  const { Mock, build, chapters, height, label } = def.film;
+  const def = FEATURE_PAGES[page];
+  const { chapters, film: label } = def;
+  const { Mock, build, height } = FILMS[page];
   const grid = page === 'huddles' || page === 'search';
   const [factsTitle, factsText] = FACTS_TITLE[page];
   useEffect(() => { scrollToHash(); }, [page]);
@@ -552,7 +419,6 @@ export function FeaturePage({ page, onGetStarted }: { page: FeatureRoute; onGetS
               <div className="moves-copy">
                 <h3 className="t3">{d.title}</h3>
                 <p>{d.text}</p>
-                <ul className="points">{d.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
               </div>
               <div className="moves-clip"><Clip key={`${page}-${d.chapter}`} build={build} chapter={d.chapter} count={chapters.length} height={d.height}><Mock /></Clip></div>
             </article>
@@ -568,10 +434,17 @@ export function FeaturePage({ page, onGetStarted }: { page: FeatureRoute; onGetS
       )}
 
       <Band className="is-sand">
-        <Ledger title={factsTitle} text={factsText} rows={def.facts.map((f, k) => ({ ...f, code: page === 'workflows' ? RECIPE_CODES[k] : page === 'search' ? SEARCH_KEYS[k] : '' }))} />
+        {def.facts ? <Ledger title={factsTitle} text={factsText} rows={def.facts} /> : (
+          <div className="tryout">
+            <div className="tryout-copy"><h2 className="t2">{factsTitle}</h2><p className="lede">{factsText}</p></div>
+            {page === 'huddles' ? <Seats /> : page === 'workflows' ? <SetOff /> : <CtrlK />}
+          </div>
+        )}
       </Band>
 
-      <Closing title="Try it with your team" text="Every feature is on from day one. Or read about the next part of Relay." say={MASCOT_SAYS[page]} next={{ to: def.next, label: NEXT_LABEL[def.next] }} onGetStarted={onGetStarted} />
+      <Band><Guides path={pathOf(page)} /></Band>
+
+      <Closing {...def.closing} say={MASCOT_SAYS[page]} next={{ to: def.next, label: NEXT_LABEL[def.next] }} onGetStarted={onGetStarted} />
     </SiteFrame>
   );
 }

@@ -14,8 +14,11 @@ const csp = new Map(everywhere.get('Content-Security-Policy')!.split(';').map((d
   return [name, values] as const;
 }));
 
+// JSON-LD is the one exception: it is data for search engines, which browsers never run and the policy ignores.
+const JSON_LD = ' type="application/ld+json"';
 const refusesInline = (page: string, name: string) => {
   for (const [, attrs, body] of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (attrs === JSON_LD) { JSON.parse(body); continue; }
     assert.match(attrs, /\bsrc=/, name);
     assert.equal(body.trim(), '', name);
   }
