@@ -44,33 +44,34 @@ function dropUnusedAstryxCss(): Plugin {
   };
 }
 
-// Astryx's <Theme> brings the generator that turns an unbuilt theme into CSS in the browser (20 kB
-// gzipped). The neutral theme ships built, so that code never runs. If an unbuilt theme is ever used, this says so.
+// Astryx's <Theme> brings the generator that turns an unbuilt theme into CSS in the browser. The neutral theme ships
+// built, so that code never runs. If an unbuilt theme is ever used, this says so.
 function dropAstryxThemeGenerator(): Plugin {
   const stub = '\0astryx-theme-generator';
   return {
     name: 'drop-astryx-theme-generator',
     apply: 'build',
     enforce: 'pre',
-    resolveId: (source, importer) => (/\/defineTheme\.js$/.test(source) && /@astryxdesign\/core\/dist\/theme\/Theme\.js$/.test(importer ?? '') ? stub : null),
-    load: (id) => (id === stub ? `export function generateThemeCSS(theme) {
-      throw new Error('Astryx theme "' + theme.name + '" is not built. Use its /built entry, or remove dropAstryxThemeGenerator from vite.config.ts.');
-    }` : null),
+    resolveId: (source, importer) => (/\/generateThemeRules\.js$/.test(source) && /@astryxdesign[\\/]core[\\/]dist[\\/]theme[\\/]Theme\.js$/.test(importer ?? '') ? stub : null),
+    load: (id) => (id === stub ? `const stop = (theme) => { throw new Error('Astryx theme "' + theme.name + '" is not built. Use its /built entry, or remove dropAstryxThemeGenerator from vite.config.ts.'); };
+      export const generateThemeCSS = stop, resolvedAdaptationRules = stop;` : null),
   };
 }
 
 // Vendor code changes less often than the site, so it gets its own long-cached files.
-const vendor = (id: string) => {
-  if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
-  if (/node_modules\/(motion|framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion';
+// A group also takes what its files import, so React comes first, with Vite's small loading helper.
+// Otherwise they land in Motion's file, and every page downloads Motion.
+const vendor = [
+  { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]|vite[\\/]preload-helper/, priority: 3 },
+  { name: 'motion', test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/, priority: 2 },
   // Not GSAP's plugins: only the feature pages use those.
-  if (/node_modules\/gsap\/(index|gsap-core|CSSPlugin)\.js/.test(id)) return 'gsap';
-};
+  { name: 'gsap', test: /node_modules[\\/]gsap[\\/](index|gsap-core|CSSPlugin)\.js/, priority: 1 },
+];
 
 export default defineConfig({
   plugins: [react(), sitePages(), dropUnusedAstryxCss(), dropAstryxThemeGenerator(), headersFile()],
   // The theme's fonts.css imports Google's stylesheet; src/fonts.css serves the same fonts from this site.
   resolve: { alias: { '@astryxdesign/theme-neutral/fonts.css': here('./src/fonts.css') } },
   server: { port: 5174 },
-  build: { rollupOptions: { output: { manualChunks: vendor } } },
+  build: { rolldownOptions: { output: { codeSplitting: { groups: vendor } } } },
 });
